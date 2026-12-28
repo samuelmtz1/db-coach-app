@@ -65,6 +65,9 @@ function seeded(seed: number) {
 const readable = (d: ResolvedDefender) => d.group !== 'DL'
 const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
+/** La responsabilidad sin su explicación: "Blitz (no hay #3 strong)" regalaría la respuesta. */
+export const roleAnswer = (d: ResolvedDefender) => d.roleLabel.replace(/ \(no hay .*\)$/, '')
+
 /** ¿El grupo podría confundirlos con razón? Solo cuentan los LBs y los DBs. */
 export function sameLook(a: DefenseSnapshot, b: DefenseSnapshot, yards: number): boolean {
   return a.defense.filter(readable).every((d) => {
@@ -96,13 +99,14 @@ export function buildQuestions(pool: QuizSituation[], { kinds, count, sameLookYa
       const defense = snapOf(s).defense
       const asked = random.shuffle(defense.filter((d) => d.group === 'DB'))[0]
       if (!asked) return null
+      const answer = roleAnswer(asked)
       // Las otras opciones: primero lo que ese mismo DB haría en otro cover, luego lo de sus compañeros.
-      const elsewhere = looks.get(s.look)!.flatMap((o) => snapOf(o).defense.find((d) => d.id === asked.id)?.roleLabel ?? [])
-      const teammates = random.shuffle(defense.filter(readable).map((d) => d.roleLabel))
-      const others = [...new Set([...random.shuffle(elsewhere), ...teammates])].filter((r) => r !== asked.roleLabel)
-      const options = random.shuffle([asked.roleLabel, ...others.slice(0, ROLE_OPTIONS - 1)])
+      const elsewhere = looks.get(s.look)!.flatMap((o) => snapOf(o).defense.filter((d) => d.id === asked.id).map(roleAnswer))
+      const teammates = random.shuffle(defense.filter(readable).map(roleAnswer))
+      const others = [...new Set([...random.shuffle(elsewhere), ...teammates])].filter((r) => r !== answer)
+      const options = random.shuffle([answer, ...others.slice(0, ROLE_OPTIONS - 1)])
       if (options.length < 3) return null
-      return { kind: 'role', situation: s.key, options, answers: [asked.roleLabel], defenderId: asked.id }
+      return { kind: 'role', situation: s.key, options, answers: [answer], defenderId: asked.id }
     },
 
     align: (s) => {

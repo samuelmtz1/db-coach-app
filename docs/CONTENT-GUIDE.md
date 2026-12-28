@@ -61,7 +61,7 @@ Un archivo por formación en `src/data/formations/`. Posición de cada jugador (
 | `{ from: 'sideline', side, d }` | A `d` yardas del sideline. Receptores abiertos. |
 | `{ from: 'slot', side, outside, at? }` | Entre el receptor `outside` y el tackle. `at` = fracción desde el receptor (0.5 si falta). |
 
-Las formaciones están fijas: los 3 receptores de 3x1, Trips, Bunch y Empty van siempre a la derecha, y el TE de Pro/I también. Con balón en el hash derecho quedan hacia el boundary.
+Se escriben con los 3 receptores (o el TE) a la derecha; el botón **Lado de la formación** las voltea. `symmetric: true` marca las que son iguales de los dos lados (2x2).
 
 ## Convenciones de esta versión (estándar, pendientes de revisar con el coach)
 - 4º rusher: Jack en 3-4-4 (en Cover 3 se invierte: Sam rushea y Jack cae al curl/flat weak), Sam en 3-3-5, Jack en 3-5-3. En 5-3-3 rushean los 5 DL.
@@ -80,7 +80,10 @@ Ejemplo, un Out más corto: `{ id: 'out', name: 'Out', from: 'los', points: [[0,
 ## Renombrar posiciones
 `src/data/positions.ts`: `short` es lo que se ve dentro del círculo y `name` lo que se ve en el panel.
 
-## Limitaciones conocidas (v1.3.1)
+## Quiz
+`src/data/quiz.ts`: `SAME_LOOK_YARDS` dice cuánto pueden cambiar los LBs y DBs entre dos covers para que en pre-snap cuenten como iguales.
+
+## Limitaciones conocidas (v1.4.0)
 - Las zonas no se ajustan a la formación (sin pattern match): un Cover 4 contra Trips se ve igual que contra 2x2.
 - En el Whiteboard, con 3 backs en el backfield, Cover 0 puede dejar al tercero sin cubrir: el motor solo distingue RB y FB.
 - Un receptor cuenta como pegado (TE) si está a menos de 1.25 espacios de OL por fuera del tackle.

@@ -8,7 +8,7 @@ import { extendStroke } from '../../components/field/useSketch'
 import { clampBoardPoint, distToPolyline } from '../../engine/board'
 import { ballX } from '../../engine/geometry'
 import type { DefenseSnapshot, Phase, Point } from '../../engine/types'
-import { defenderName } from '../../data/positions'
+import { defenderSpoken } from '../../data/positions'
 import { FIELD_COLORS } from '../../data/theme'
 import { moveOnBoard, newStrokeId, useBoardStore, type BoardDoc, type BoardPlayerState, type BoardRoute, type PenColor } from '../../store/boardStore'
 
@@ -219,7 +219,7 @@ export function BoardCanvas({ defense, phase, label }: Props) {
                 key={d.id}
                 id={d.id}
                 at={at}
-                label={defenderName(d.id, d.pos)}
+                label={defenderSpoken(d.id, d.pos)}
                 draggable={moving}
                 dragging={d.id === draggingId}
               >

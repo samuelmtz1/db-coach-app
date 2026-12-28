@@ -363,7 +363,7 @@ function Row({ row, comboKey: key, selected, onSelect }: RowProps) {
           type="button"
           onClick={onSelect}
           aria-pressed={selected}
-          aria-label={`Resaltar ${row.name} en el diagrama`}
+          title="Resaltar en el diagrama"
           className="flex min-h-11 min-w-0 flex-1 basis-60 items-center gap-3 rounded-md text-left"
         >
           <span

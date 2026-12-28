@@ -74,8 +74,10 @@ describe('las respuestas salen del motor', () => {
     for (const q of questions.filter((x) => x.kind === 'role')) {
       const d = byKey.get(q.situation)!.snap().defense.find((x) => x.id === q.defenderId)!
       expect(d.group).toBe('DB')
-      expect(q.answers).toEqual([d.roleLabel])
-      expect(q.options).toContain(d.roleLabel)
+      // La explicación entre paréntesis de los blitz no se muestra: diría cuál es la buena.
+      expect(d.roleLabel.startsWith(q.answers[0])).toBe(true)
+      expect(q.options).toContain(q.answers[0])
+      expect(q.options.join()).not.toContain('no hay')
       expect(new Set(q.options).size).toBe(q.options.length)
       expect(q.options.length).toBeGreaterThanOrEqual(3)
     }

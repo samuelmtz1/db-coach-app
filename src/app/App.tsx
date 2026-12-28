@@ -6,6 +6,7 @@ import { QuizPage } from '../features/quiz/QuizPage'
 import { VerifyMode } from '../features/verify/VerifyMode'
 import { Whiteboard } from '../features/whiteboard/Whiteboard'
 import { useQuizStore } from '../store/quizStore'
+import { Footer } from './Footer'
 import { ErrorBoundary } from './ErrorBoundary'
 import { StorageNotice } from './StorageNotice'
 
@@ -97,15 +98,7 @@ export function App() {
         </ErrorBoundary>
       </main>
 
-      <footer className="flex items-center justify-center gap-3 px-4 py-1 text-xs text-muted sm:px-6">
-        <span>DB Coach v{__APP_VERSION__}</span>
-        <a
-          href={`${import.meta.env.BASE_URL}licencias.txt`}
-          className="inline-flex min-h-11 items-center underline underline-offset-2 transition-colors hover:text-text"
-        >
-          Licencias
-        </a>
-      </footer>
+      <Footer />
       <StorageNotice />
     </div>
   )

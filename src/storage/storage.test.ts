@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import v130 from './__fixtures__/v1.3.0.json'
 import v131 from './__fixtures__/v1.3.1.json'
+import v140 from './__fixtures__/v1.4.0.json'
 
 // Frontera: lo que hay en localStorage al abrir → qué abre la app y qué queda guardado.
 
@@ -21,6 +22,10 @@ function openWith(entries: Record<string, unknown>, { blocked = false, quota = I
     if (blocked) throw new DOMException('The operation is insecure.', 'SecurityError')
   }
   vi.stubGlobal('localStorage', {
+    get length() {
+      return data.size
+    },
+    key: (i: number) => [...data.keys()][i] ?? null,
     getItem: (k: string) => {
       guard()
       return data.get(k) ?? null
@@ -80,6 +85,26 @@ describe('abre lo que guardó la v1.3.1', () => {
     openWith(v131)
     expect((await import('../store/fieldStore')).useLabStore.getState()).toMatchObject(v131['db-coach:lab'].state)
     expect((await import('../store/compareStore')).useCompareStore.getState()).toMatchObject(v131['db-coach:compare'].state)
+  })
+})
+
+describe('abre lo que guardó la v1.4.0', () => {
+  it('Pizarra volteada, con los dos equipos movidos después del snap', async () => {
+    openWith(v140)
+    const s = (await board()).getState()
+    expect(s.doc).toEqual(v140[BOARD].state.doc)
+    expect(s.doc.flipped).toBe(true)
+    expect(Object.keys(s.doc.defense!.post)).toEqual(['FS'])
+    expect(Object.keys(s.doc.offensePost!)).toEqual(['X'])
+  })
+
+  it('Coberturas, Presentar, Verificar y la configuración del Quiz', async () => {
+    openWith(v140)
+    const { useLabStore, usePresentStore } = await import('../store/fieldStore')
+    expect(useLabStore.getState()).toMatchObject(v140['db-coach:lab'].state)
+    expect(usePresentStore.getState()).toMatchObject(v140['db-coach:present'].state)
+    expect((await verify()).getState().rows).toEqual(v140[VERIFY].state.rows)
+    expect((await import('../store/quizStore')).useQuizStore.getState().setup).toEqual(v140['db-coach:quiz'].state.setup)
   })
 })
 
@@ -362,5 +387,155 @@ describe('Quiz a medias', () => {
     expect(again.run).toBeNull()
     expect(again.setup.count).toBe(20)
     expect(again.setup.covers).not.toContain('cover-9')
+  })
+})
+
+describe('respaldo', () => {
+  const backup = () => import('../features/backup/backup')
+  const read = async (text: string) => {
+    const r = (await backup()).readBackup(text)
+    if (!r.ok) throw new Error(r.message)
+    return r.backup
+  }
+  const row = (note: string) => ({ status: 'ok' as const, note, snapshot: 'x', view: { formationId: 'trips', hash: 'L' as const } })
+
+  it('exportar, borrar todo e importar deja la Pizarra y las marcas idénticas', async () => {
+    openWith(v131)
+    const before = { doc: (await board()).getState().doc, rows: (await verify()).getState().rows, notes: (await verify()).getState().notes }
+    const text = (await backup()).exportBackup(new Date('2026-12-28T12:00:00Z'))
+
+    vi.resetModules()
+    openWith({})
+    expect((await board()).getState().doc).not.toEqual(before.doc)
+    expect((await backup()).applyBackup(await read(text), 'replace')).toBe(true)
+    expect((await board()).getState().doc).toEqual(before.doc)
+    expect((await verify()).getState()).toMatchObject({ rows: before.rows, notes: before.notes })
+  })
+
+  it('T1: importar, tocar algo y recargar conserva lo importado más el cambio', async () => {
+    openWith(v131)
+    const text = (await backup()).exportBackup(new Date())
+    vi.resetModules()
+    const data = openWith({})
+    ;(await backup()).applyBackup(await read(text), 'replace')
+    const doc = (await board()).getState().doc
+    ;(await board()).getState().setUi({ dashed: true })
+    reopen(data)
+    expect((await board()).getState().doc).toEqual(doc)
+    expect((await board()).getState().ui.dashed).toBe(true)
+  })
+
+  it('Agregar suma marcas, conserva las de este iPad si chocan y no toca la Pizarra', async () => {
+    openWith({})
+    ;(await verify()).setState({ rows: { '4-3-4|cover-2': { FS: row('del archivo'), SS: row('nueva') } } })
+    const text = (await backup()).exportBackup(new Date())
+    vi.resetModules()
+    openWith(v131)
+    const doc = (await board()).getState().doc
+    ;(await verify()).setState({ rows: { '4-3-4|cover-2': { FS: row('de este iPad') } } })
+    ;(await backup()).applyBackup(await read(text), 'add')
+    expect((await verify()).getState().rows['4-3-4|cover-2']).toEqual({ FS: row('de este iPad'), SS: row('nueva') })
+    expect((await board()).getState().doc).toEqual(doc)
+  })
+
+  it('T1: si no cabe, queda todo como estaba', async () => {
+    openWith(v131)
+    const text = (await backup()).exportBackup(new Date())
+    vi.resetModules()
+    const small = { ...clone(v131), 'otra-app': 'x' }
+    const size = Object.entries(small).reduce((n, [k, v]) => n + k.length + (typeof v === 'string' ? v : JSON.stringify(v)).length, 0)
+    const data = openWith(small, { quota: size + 50 })
+    await board()
+    await verify()
+    const before = new Map(data)
+    expect((await backup()).applyBackup(await read(text), 'replace')).toBe(false)
+    expect(data).toEqual(before)
+  })
+
+  it('T1: si la app se cerró a media importación, al abrir regresa lo anterior completo', async () => {
+    const original = JSON.stringify(v131[BOARD])
+    const data = openWith({
+      ...v131,
+      [BOARD]: '{"a medias',
+      'db-coach:importing': { [BOARD]: original, [VERIFY]: null },
+    })
+    expect((await board()).getState().doc).toEqual(v131[BOARD].state.doc)
+    expect(data.get(BOARD)).toBe(original)
+    expect(data.has(VERIFY)).toBe(false)
+    expect(data.has('db-coach:importing')).toBe(false)
+  })
+
+  describe('T6: un archivo malo se rechaza sin cambiar nada', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- se daña el archivo a propósito
+    const change = (edit: (b: Record<string, any>) => void) => (good: string) => {
+      const b = JSON.parse(good)
+      edit(b)
+      return JSON.stringify(b)
+    }
+    const bad: Record<string, (good: string) => string> = {
+      cortado: (g) => g.slice(0, -40),
+      HTML: () => '<!doctype html><img src=x onerror=alert(1)>',
+      'de otra app': change((b) => (b.app = 'playbooks')),
+      'sin pizarra': change((b) => delete b.stores.whiteboard),
+      'con una llave de más': change((b) => (b.stores.otra = {})),
+      'con una formación desconocida': change((b) => (b.stores.whiteboard.doc.formationId = 'wildcat')),
+      'con una marca dañada': change((b) => (b.stores.verify.rows['4-3-4|cover-2'] = { FS: { status: 'ok' } })),
+      'con un número infinito': (g) => g.replace(/"x":-?[\d.]+/, '"x":1e999'),
+      'con __proto__': (g) => g.replace('"stores":{', '"stores":{"__proto__":{"a":1},'),
+      'demasiado anidado': (g) => g.replace('"stores":{', `"stores":{"x":${'['.repeat(500)}${']'.repeat(500)},`),
+    }
+    for (const [name, spoil] of Object.entries(bad)) {
+      it(name, async () => {
+        const data = openWith(v131)
+        const { exportBackup, readBackup } = await backup()
+        const good = exportBackup(new Date())
+        expect(readBackup(good).ok).toBe(true)
+        const before = new Map(data)
+        expect(spoil(good)).not.toBe(good)
+        expect(readBackup(spoil(good)).ok).toBe(false)
+        expect(data).toEqual(before)
+      })
+    }
+
+    it('de una versión más nueva: lo explica', async () => {
+      openWith({})
+      const { exportBackup, readBackup } = await backup()
+      const r = readBackup(change((b) => (b.schemaVersion = 2))(exportBackup(new Date())))
+      expect(r).toMatchObject({ ok: false, message: expect.stringContaining('versión más nueva') })
+    })
+  })
+
+  it('T3: borrar todo quita solo las llaves de DB Coach, con sus copias', async () => {
+    const data = openWith({
+      ...v131,
+      'db-coach:verify:original': 'copia',
+      'db-coach:verify:original-2': 'copia',
+      'db-coach-shipmas:verify': 'otra app',
+      'db-coach:algo-nuevo': 'de otra versión',
+      playbooks: 'otra app',
+    })
+    await board()
+    ;(await import('.')).eraseAll()
+    expect([...data.keys()].sort()).toEqual(['db-coach-shipmas:verify', 'db-coach:algo-nuevo', 'playbooks'])
+  })
+})
+
+describe('FAIL-05: dos ventanas abiertas', () => {
+  it('la que quedó atrás carga lo nuevo en lugar de guardar encima', async () => {
+    const data = openWith(v131)
+    const mine = await board()
+    const { followOtherWindows } = await import('.')
+    followOtherWindows([mine])
+    const theirs = clone(v131[BOARD])
+    theirs.state.doc.formationId = 'bunch'
+    data.set(BOARD, JSON.stringify(theirs))
+
+    mine.getState().clearDrawings()
+    expect(JSON.parse(data.get(BOARD)!).state.doc).toEqual(theirs.state.doc)
+    expect(mine.getState().doc.formationId).toBe('bunch')
+    expect(mine.getState().past).toEqual([])
+
+    mine.getState().setUi({ dashed: true })
+    expect(JSON.parse(data.get(BOARD)!).state.ui.dashed).toBe(true)
   })
 })

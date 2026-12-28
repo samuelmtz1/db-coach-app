@@ -3,10 +3,18 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
-// Llegan al iPad por CSS, así que no aparecen entre los módulos de JavaScript.
-const FROM_CSS = ['@fontsource/barlow', '@fontsource/barlow-condensed', 'tailwindcss']
+// Llegan al iPad por CSS o dentro de sw.js, así que no aparecen entre los módulos de JavaScript.
+const ALSO_SHIPPED = [
+  '@fontsource/barlow',
+  '@fontsource/barlow-condensed',
+  'tailwindcss',
+  'workbox-core',
+  'workbox-precaching',
+  'workbox-routing',
+]
 
 function licenseOf(name: string): string {
   const dir = `node_modules/${name}`
@@ -23,7 +31,7 @@ function licenses(): Plugin {
     generateBundle(_options, bundle) {
       const modules = Object.values(bundle).flatMap((f) => (f.type === 'chunk' ? Object.keys(f.modules) : []))
       const fromJs = modules.flatMap((m) => /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(m)?.[1] ?? [])
-      const names = [...new Set([...fromJs, ...FROM_CSS])].sort()
+      const names = [...new Set([...fromJs, ...ALSO_SHIPPED])].sort()
       const source = names.map((n) => `${n}\n\n${licenseOf(n)}`).join('\n\n----------\n\n')
       this.emitFile({ type: 'asset', fileName: 'licencias.txt', source: `${source}\n` })
     },
@@ -61,7 +69,39 @@ function contentPolicy(): Plugin {
 // base = nombre del repo, porque GitHub Pages sirve la app en /db-coach-app/
 export default defineConfig({
   base: '/db-coach-app/',
-  plugins: [react(), tailwindcss(), licenses(), contentPolicy()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    licenses(),
+    contentPolicy(),
+    VitePWA({
+      // La versión nueva espera a que se cierre la app: nunca cambia nada a media Sesión.
+      registerType: 'prompt',
+      injectRegister: false,
+      workbox: {
+        globPatterns: ['**/*.{html,js,css,woff2,png,svg,txt}'],
+        // Alfabetos que la app no usa. El español está completo en "latin".
+        globIgnores: ['**/*vietnamese*', '**/*latin-ext*'],
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        // Desde la primera visita, todo sale de la copia guardada.
+        clientsClaim: true,
+      },
+      // Sin iconos hasta que Samuel apruebe uno: el iPad usa una imagen de la página.
+      manifest: {
+        name: 'DB Coach',
+        short_name: 'DB Coach',
+        description: 'Herramienta para enseñar coberturas a Defensive Backs.',
+        lang: 'es',
+        start_url: '/db-coach-app/',
+        scope: '/db-coach-app/',
+        display: 'standalone',
+        background_color: '#0d1117',
+        theme_color: '#0d1117',
+        icons: [],
+      },
+    }),
+  ],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

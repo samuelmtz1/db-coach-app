@@ -150,7 +150,7 @@ const DEFAULT_UI: BoardUi = {
   phase: 'pre',
 }
 
-type SavedBoard = Pick<BoardState, 'doc' | 'ui'>
+export type SavedBoard = Pick<BoardState, 'doc' | 'ui'>
 
 const isPoint = (x: unknown): x is Point => isRecord(x) && Number.isFinite(x.x) && Number.isFinite(x.y)
 const isLine = (x: unknown): x is Point[] => Array.isArray(x) && x.every(isPoint)
@@ -193,7 +193,7 @@ export const isBoardDoc = (x: unknown): x is BoardDoc =>
   (x.defense === undefined || isDefenseMoves(x.defense))
 
 /** La pizarra se abre completa o no se abre. La configuración se rehace campo por campo. */
-function cleanBoard(saved: unknown): Cleaned<SavedBoard> {
+export function cleanBoard(saved: unknown): Cleaned<SavedBoard> {
   if (!isRecord(saved) || !isBoardDoc(saved.doc)) return { state: null, intact: false }
   const ui = isRecord(saved.ui) ? saved.ui : {}
   const { frontId, coverageId } = sanitizeSituation(ui)
@@ -284,6 +284,8 @@ export const useBoardStore = create<BoardState>()(
       version: 1,
       storage: savedState(cleanBoard, 'Whiteboard'),
       partialize: (s): SavedBoard => ({ doc: s.doc, ui: s.ui }),
+      // Lo que se carga de nuevo (respaldo u otra ventana) no se puede deshacer hacia lo de antes.
+      merge: (saved, current) => ({ ...current, ...(saved as SavedBoard | undefined), past: [], future: [], selectedId: null }),
     },
   ),
 )

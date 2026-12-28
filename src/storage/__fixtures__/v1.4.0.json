@@ -1,0 +1,368 @@
+{
+  "db-coach:lab": {
+    "state": {
+      "frontId": "4-3-4",
+      "coverageId": "cover-4",
+      "formationId": "trips",
+      "hash": "M",
+      "flipped": true
+    },
+    "version": 1
+  },
+  "db-coach:present": {
+    "state": {
+      "frontId": "4-3-4",
+      "coverageId": "cover-4",
+      "formationId": "shotgun-2x2",
+      "hash": "M"
+    },
+    "version": 1
+  },
+  "db-coach:quiz": {
+    "state": {
+      "setup": {
+        "fronts": [
+          "4-3-4"
+        ],
+        "covers": [
+          "cover-0",
+          "cover-2",
+          "cover-3",
+          "cover-4",
+          "cover-6"
+        ],
+        "formations": [
+          "shotgun-2x2",
+          "shotgun-3x1",
+          "trips",
+          "bunch",
+          "pro-i",
+          "empty"
+        ],
+        "kinds": [
+          "cover"
+        ],
+        "count": 10,
+        "clock": 0,
+        "teams": true
+      },
+      "run": {
+        "seed": 3202851231,
+        "setup": {
+          "fronts": [
+            "4-3-4"
+          ],
+          "covers": [
+            "cover-0",
+            "cover-2",
+            "cover-3",
+            "cover-4",
+            "cover-6"
+          ],
+          "formations": [
+            "shotgun-2x2",
+            "shotgun-3x1",
+            "trips",
+            "bunch",
+            "pro-i",
+            "empty"
+          ],
+          "kinds": [
+            "cover"
+          ],
+          "count": 10,
+          "clock": 0,
+          "teams": true
+        },
+        "version": "1.4.0",
+        "index": 1,
+        "marks": [
+          {
+            "answer": "cover-3"
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "points": [
+          "A",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "open": true
+      }
+    },
+    "version": 1
+  },
+  "db-coach:verify": {
+    "state": {
+      "frontId": "4-3-4",
+      "coverageId": "cover-3",
+      "rows": {
+        "4-3-4|cover-3": {
+          "SAM": {
+            "status": "ok",
+            "note": "",
+            "snapshot": "Hook/Curl Strong | 4-tech strong | 5 yd",
+            "view": {
+              "formationId": "shotgun-2x2",
+              "hash": "M"
+            }
+          },
+          "MIKE": {
+            "status": "ok",
+            "note": "",
+            "snapshot": "Hook/Curl Weak | 0-tech | 5 yd",
+            "view": {
+              "formationId": "shotgun-2x2",
+              "hash": "M"
+            }
+          },
+          "WILL": {
+            "status": "ok",
+            "note": "",
+            "snapshot": "Curl/Flat Weak | Apex weak | 5 yd",
+            "view": {
+              "formationId": "shotgun-2x2",
+              "hash": "M"
+            }
+          },
+          "CB_S": {
+            "status": "ok",
+            "note": "",
+            "snapshot": "Deep 1/3 Strong | Sobre el #1 strong, 1 yd por fuera | 7 yd",
+            "view": {
+              "formationId": "shotgun-2x2",
+              "hash": "M"
+            }
+          },
+          "CB_W": {
+            "status": "ok",
+            "note": "",
+            "snapshot": "Deep 1/3 Weak | Sobre el #1 weak, 1 yd por fuera | 7 yd",
+            "view": {
+              "formationId": "shotgun-2x2",
+              "hash": "M"
+            }
+          },
+          "SS": {
+            "status": "ok",
+            "note": "",
+            "snapshot": "Curl/Flat Strong | Apex strong | 7 yd",
+            "view": {
+              "formationId": "shotgun-2x2",
+              "hash": "M"
+            }
+          },
+          "FS": {
+            "status": "ok",
+            "note": "",
+            "snapshot": "Deep 1/3 | Sobre el balón | 13 yd",
+            "view": {
+              "formationId": "shotgun-2x2",
+              "hash": "M"
+            }
+          }
+        }
+      },
+      "notes": {}
+    },
+    "version": 1
+  },
+  "db-coach:whiteboard": {
+    "state": {
+      "doc": {
+        "schemaVersion": 1,
+        "formationId": "bunch",
+        "hash": "M",
+        "players": [
+          {
+            "id": "LT",
+            "label": "",
+            "pos": {
+              "x": 30.866666666666667,
+              "y": -0.9
+            },
+            "eligible": false,
+            "lineman": true
+          },
+          {
+            "id": "LG",
+            "label": "",
+            "pos": {
+              "x": 28.76666666666667,
+              "y": -0.9
+            },
+            "eligible": false,
+            "lineman": true
+          },
+          {
+            "id": "C",
+            "label": "",
+            "pos": {
+              "x": 26.666666666666668,
+              "y": -0.9
+            },
+            "eligible": false,
+            "lineman": true
+          },
+          {
+            "id": "RG",
+            "label": "",
+            "pos": {
+              "x": 24.566666666666666,
+              "y": -0.9
+            },
+            "eligible": false,
+            "lineman": true
+          },
+          {
+            "id": "RT",
+            "label": "",
+            "pos": {
+              "x": 22.46666666666667,
+              "y": -0.9
+            },
+            "eligible": false,
+            "lineman": true
+          },
+          {
+            "id": "QB",
+            "label": "QB",
+            "pos": {
+              "x": 26.666666666666668,
+              "y": -5
+            },
+            "eligible": false,
+            "lineman": false
+          },
+          {
+            "id": "RB",
+            "label": "RB",
+            "pos": {
+              "x": 28.96666666666667,
+              "y": -5
+            },
+            "eligible": true,
+            "lineman": false
+          },
+          {
+            "id": "X",
+            "label": "X",
+            "pos": {
+              "x": 49.39935225918072,
+              "y": -2.37734595056493
+            },
+            "eligible": true,
+            "lineman": false
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "pos": {
+              "x": 19.46666666666667,
+              "y": -2.6
+            },
+            "eligible": true,
+            "lineman": false
+          },
+          {
+            "id": "H",
+            "label": "H",
+            "pos": {
+              "x": 17.666666666666668,
+              "y": -1
+            },
+            "eligible": true,
+            "lineman": false
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "pos": {
+              "x": 15.866666666666667,
+              "y": -2.6
+            },
+            "eligible": true,
+            "lineman": false
+          }
+        ],
+        "routes": {},
+        "strokes": [
+          {
+            "id": "smy7vz4b048fs",
+            "points": [
+              {
+                "x": 16.61204059175983,
+                "y": 10.9869291388423
+              },
+              {
+                "x": 16.61204059175983,
+                "y": 10.9869291388423
+              },
+              {
+                "x": 18.333723029965988,
+                "y": 11.847770357945379
+              },
+              {
+                "x": 20.055405468172147,
+                "y": 12.708611577048458
+              },
+              {
+                "x": 21.777087906378306,
+                "y": 13.569452796151538
+              },
+              {
+                "x": 23.498770344584464,
+                "y": 14.430294015254617
+              }
+            ],
+            "dashed": false,
+            "color": "yellow"
+          }
+        ],
+        "flipped": true,
+        "defense": {
+          "frontId": "4-3-4",
+          "coverageId": "cover-3",
+          "pre": {},
+          "post": {
+            "FS": {
+              "x": 30.79870451836145,
+              "y": 8.867964249968352
+            }
+          }
+        },
+        "offensePost": {
+          "X": {
+            "x": 50.77669820974565,
+            "y": 3.8207108269772405
+          }
+        }
+      },
+      "ui": {
+        "tool": "pen",
+        "dashed": false,
+        "color": "yellow",
+        "showDefense": true,
+        "frontId": "4-3-4",
+        "coverageId": "cover-3",
+        "phase": "post"
+      }
+    },
+    "version": 1
+  }
+}

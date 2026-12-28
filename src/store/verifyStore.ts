@@ -56,7 +56,7 @@ interface VerifyState {
 
 const DEFAULT_VIEW: ViewRef = { formationId: INITIAL_SITUATION.formationId, hash: INITIAL_SITUATION.hash }
 
-type SavedVerify = Pick<VerifyState, 'frontId' | 'coverageId' | 'rows' | 'notes'>
+export type SavedVerify = Pick<VerifyState, 'frontId' | 'coverageId' | 'rows' | 'notes'>
 
 const isView = (x: unknown): x is ViewRef => isRecord(x) && typeof x.formationId === 'string' && isHash(x.hash)
 
@@ -69,7 +69,7 @@ const isComboNote = (x: unknown): x is ComboNote => isRecord(x) && typeof x.text
  * Descarta solo las marcas y notas ilegibles. Las de combinaciones que esta versión no conoce se conservan:
  * no se ven, pero siguen ahí para la versión que las guardó.
  */
-function cleanVerify(saved: unknown): Cleaned<SavedVerify> {
+export function cleanVerify(saved: unknown): Cleaned<SavedVerify> {
   if (!isRecord(saved) || !isRecord(saved.rows) || !isRecord(saved.notes)) return { state: null, intact: false }
   let intact = true
   const keep = <T>(source: Record<string, unknown>, valid: (x: unknown) => x is T): Record<string, T> => {

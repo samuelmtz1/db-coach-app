@@ -5,6 +5,25 @@ Todas las versiones siguen [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.P
 - **MENOR**: funcionalidad nueva compatible (tab, frente, cover, formación).
 - **MAYOR**: cambios que rompen lo anterior (p. ej. formato de jugadas guardadas).
 
+## [1.4.0] - Sin publicar
+### Agregado
+- **Mover a cualquier jugador**, de la ofensa o la defensa, en pre-snap y en post-snap (Coberturas, Presentar y Whiteboard). Si en post-snap un defensor queda fuera de su zona, la zona se marca como **ventana abierta** y dice de quién era.
+- **Presentar**: el campo a pantalla completa, con letra de TV. Anterior, Siguiente, Al azar, Snap, Enfocar y Lápiz; flechas y barra espaciadora en teclado. Pide al iPad que no apague la pantalla.
+- **Ocultar respuesta** (Coberturas y Presentar): sin colores ni nombre del cover hasta el snap. El híbrido se ve como los demás.
+- **Quiz** para el grupo: "¿Qué cover es?", "¿Cuál es tu zona o tu hombre?" y "¿Quién está mal alineado?". Las respuestas salen del motor, ninguna situación se repite y, si dos covers se ven iguales en pre-snap, valen los dos. Reloj y marcador por equipos opcionales. Al final, lista de lo que falló con enlace a Coberturas.
+- **Enfocar**: solo el lado strong, solo el weak o solo los DBs.
+- **Lado de la formación**: 3x1, Trips, Bunch, Pro / I-Form y Empty hacia la izquierda o la derecha.
+- **Lápiz** temporal sobre Coberturas, Comparar y Presentar: los trazos se borran al cambiar de situación.
+- **Abrir en Whiteboard** desde Coberturas, con lo que hayas movido.
+- **Usar sin internet**: la app se guarda en el dispositivo y se puede instalar en el iPad. Una versión nueva espera a que cierres la app.
+- **Respaldo** en el pie: exportar, importar (agregar marcas o reemplazar todo) y borrar lo guardado.
+### Corregido
+- Cover 2, 4 y 6: los safeties, y el híbrido que hace su trabajo en 3-5-3 y 5-3-3, se ajustan a la formación y al hash. Antes se paraban siempre en el mismo lugar. En Verificar, sus marcas aparecen como "cambió".
+- Con la app abierta en dos ventanas, la que quedó atrás carga lo nuevo en lugar de guardar encima.
+- El lector de pantalla dice las letras del círculo (FS, CB) además del nombre.
+### Cambiado
+- Pruebas en Chrome de toda la app, con revisión de accesibilidad. En GitHub también corren con el motor de Safari.
+
 ## [1.3.1] - Sin publicar
 ### Corregido
 - **Cover 2:** con el balón en un hash, un safety quedaba encima del Mike en post-snap. Los safeties caen a 15 yd y 2 yd por fuera del hash; el Mike, a 11 yd en el hole.

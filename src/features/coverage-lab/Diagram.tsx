@@ -8,7 +8,7 @@ import { isShown } from '../../engine/conceal'
 import { FULL_VIEW, type FieldView } from '../../engine/focus'
 import { clampPlayer } from '../../engine/moves'
 import type { Phase, Point } from '../../engine/types'
-import { defenderName, position } from '../../data/positions'
+import { defenderSpoken, position } from '../../data/positions'
 import { FIELD_COLORS } from '../../data/theme'
 
 interface Props {
@@ -79,7 +79,7 @@ export function Diagram({ snap, phase, selectedId, onSelect, label, onMove, dimm
               key={d.id}
               id={d.id}
               at={at}
-              label={isShown(d) ? `${defenderName(d.id, d.pos)}${d.hybrid ? ' (híbrido)' : ''}: ${d.roleLabel}` : defenderName(d.id, d.pos)}
+              label={isShown(d) ? `${defenderSpoken(d.id, d.pos)}${d.hybrid ? ' (híbrido)' : ''}: ${d.roleLabel}` : defenderSpoken(d.id, d.pos)}
               selected={d.id === selectedId}
               dimmed={dimmed?.has(d.id)}
               marked={marked?.has(d.id)}

@@ -14,7 +14,7 @@ Los cambios se agrupan en lotes semanales o mensuales. Una corrección urgente p
 - Ramas: `release/X.Y.Z` agrupa el trabajo de una versión; dentro de ella, o para cambios sueltos, `feat/…` (funcionalidad), `fix/…` (bug), `content/…` (datos de football). No se trabaja directo en `main`.
   La única excepción fue el commit inicial de v1.0.0, que creó `main`.
 - Cada versión y cada ronda de correcciones vive en su propia rama. Ninguna se borra ni se reescribe, y una versión aprobada ya no recibe cambios.
-- Cada versión: `npm run lint` y `npm test` en verde, `npm run build` sin errores y captura de pantalla si cambia algo visual.
+- Cada versión: `npm run lint` y `npm test` en verde, `npm run build` sin errores, `npm run test:e2e` en verde (usa el Chrome instalado) y captura de pantalla si cambia algo visual.
 - `src/engine/` no importa React. Los componentes no contienen reglas de football.
 
 ## SOP-3: Release y verificación
@@ -37,6 +37,13 @@ No se publica en un día de sesión.
 ### Regresar a una versión anterior
 Se crea una rama nueva con el contenido de la versión elegida, el coach la prueba y se publica. Lo más nuevo sigue en su rama.
 
+Desde la v1.4.0 la app instalada trabaja con una copia guardada, así que regresar a una versión anterior a ella lleva un paso más:
+1. La rama sale de la versión **actual**. De la vieja se toman solo `src/` e `index.html`; las pruebas de `e2e/` que no apliquen se quitan.
+2. Se conservan `src/app/offline.ts` y su llamada en `src/main.tsx`, `vite.config.ts`, `.github/`, `.gitignore`, `package.json` y el lockfile.
+3. La versión lleva su propio número, por ejemplo `1.3.1-regreso.1`.
+
+Así el iPad cambia de versión al cerrar y abrir, sigue funcionando sin internet y no pierde nada de lo guardado.
+
 ### Plan de versiones
 | Versión | Contenido |
 |---|---|
@@ -53,10 +60,13 @@ Se crea una rama nueva con el contenido de la versión elegida, el coach la prue
 | x.y.z | Rondas de correcciones, cada una en su rama |
 
 ## SOP-4: Uso en práctica
+- **Antes, con internet:** cierra y abre la app, y revisa abajo la versión y que diga "Lista sin internet". De vez en cuando exporta un Respaldo.
 - **Antes:** revisa la combinación que vas a enseñar (y, desde v1.3.0, prepara jugadas en el whiteboard).
 - **En la sesión:** iPad conectado a la TV (AirPlay o HDMI), en horizontal.
 - **Flujo de enseñanza:**
-  1. Muestra la formación en **Pre-snap**.
+  1. Entra a **Presentar**: la respuesta empieza oculta.
   2. Pregunta al DB qué cover cree que es y cuál es su responsabilidad.
-  3. Cambia a **Post-snap** para revelar zonas y drops.
-  4. Cambia el hash y repite: ¿qué se movió y por qué?
+  3. Toca **Snap** para revelar zonas y drops.
+  4. Arrastra a un defensor fuera de su zona: ¿qué ventana se abrió?
+  5. Cambia el hash y repite: ¿qué se movió y por qué?
+  6. Cierra con el **Quiz**.
