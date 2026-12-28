@@ -1,5 +1,5 @@
 import type { Front } from '../../engine/types'
-import { apex, onHash, onReceiver, tech } from '../roles'
+import { apex, onReceiver, tech } from '../roles'
 
 // 3-4 Okie: 3 DL (DEs en 4-tech, NT en 0), 4 LB, 2 CB + 2 S. Alineación base (2-high).
 // Sam es el OLB del lado strong (en el apex); Jack, el OLB weak, en el borde de la línea.
@@ -18,7 +18,7 @@ export const front344: Front = {
     { id: 'JACK', pos: 'JACK', group: 'LB', align: tech(9, 'W') },
     { id: 'CB_S', pos: 'CB', group: 'DB', align: onReceiver('S1', 0, 7) },
     { id: 'CB_W', pos: 'CB', group: 'DB', align: onReceiver('W1', 0, 7) },
-    { id: 'SS', pos: 'SS', group: 'DB', align: onHash('S', 0, 12) },
-    { id: 'FS', pos: 'FS', group: 'DB', align: onHash('W', 0, 12) },
+    { id: 'SS', pos: 'SS', group: 'DB', align: onReceiver('S2', 1, 12) },
+    { id: 'FS', pos: 'FS', group: 'DB', align: onReceiver('W2', 1, 12) },
   ],
 }

@@ -1,4 +1,4 @@
-import { FIELD_WIDTH, HASH_FROM_SIDELINE, hashX, resolveSide, sign, sidelineX } from './geometry'
+import { FIELD_WIDTH, HASH_FROM_SIDELINE, resolveSide, sign, sidelineX } from './geometry'
 import type { ResolvedZone, Side, ZoneFamily, ZoneSpec, ZoneType } from './types'
 
 // Las zonas se dibujan como elipses (center, rx, ry) y cada una tiene un punto de drop
@@ -28,10 +28,11 @@ const NAME: Record<ZoneType, string> = {
 const DEEP_Y = 19
 const DEEP_RY = 7
 const DEEP_DROP_Y = 13
-// En Cover 2 las mitades caen más hondo y por fuera del hash: con el balón en un hash,
-// el que cubre el hole queda justo debajo y se encimaría con el safety.
+// En Cover 2 las mitades caen más hondo: el que cubre el hole queda justo debajo del safety.
 const HALF_DROP_Y = 15
-const HALF_DROP_OUTSIDE_HASH = 2
+// Un safety cae derecho desde donde se alineó, sin salirse de su zona (yardas desde su sideline).
+const HALF_DROP_RANGE = [10, 20]
+const QUARTER_DROP_RANGE = [17, 23]
 
 export function zoneLabel(spec: ZoneSpec): string {
   const side = spec.side === 'M' ? '' : spec.side === 'S' ? ' Strong' : ' Weak'
@@ -39,11 +40,15 @@ export function zoneLabel(spec: ZoneSpec): string {
   return `${NAME[spec.type]}${side}${slot}`
 }
 
-export function resolveZone(spec: ZoneSpec, strength: Side, ballX: number): ResolvedZone {
+/** `alignX` = dónde se alinea el defensor que la juega. */
+export function resolveZone(spec: ZoneSpec, strength: Side, ballX: number, alignX: number): ResolvedZone {
   const side: Side | null = spec.side === 'M' ? null : resolveSide(spec.side, strength)
   const s = side ? sign(side) : 0
   // Distancia medida desde el sideline de ese lado hacia adentro.
   const fromSideline = (d: number) => (side ? sidelineX(side) - s * d : FIELD_WIDTH / 2)
+
+  const straightBack = ([min, max]: number[]) =>
+    fromSideline(Math.min(max, Math.max(min, Math.abs(alignX - (side ? sidelineX(side) : 0)))))
 
   let cx: number
   let cy: number
@@ -63,14 +68,14 @@ export function resolveZone(spec: ZoneSpec, strength: Side, ballX: number): Reso
       const half = FIELD_WIDTH / 2
       cx = fromSideline(half / 2)
       ;[cy, rx, ry] = [DEEP_Y, half / 2, DEEP_RY]
-      drop = { x: side ? hashX(side) + s * HALF_DROP_OUTSIDE_HASH : cx, y: HALF_DROP_Y }
+      drop = { x: straightBack(HALF_DROP_RANGE), y: HALF_DROP_Y }
       break
     }
     case 'deepQuarter': {
       const q = FIELD_WIDTH / 4
       cx = fromSideline(spec.slot === 'inside' ? q * 1.5 : q / 2)
       ;[cy, rx, ry] = [DEEP_Y, q / 2, DEEP_RY]
-      drop = { x: cx, y: DEEP_DROP_Y - 1 }
+      drop = { x: spec.slot === 'inside' ? straightBack(QUARTER_DROP_RANGE) : cx, y: DEEP_DROP_Y }
       break
     }
     case 'flat':

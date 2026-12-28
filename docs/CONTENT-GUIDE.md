@@ -67,7 +67,7 @@ Las formaciones están fijas: los 3 receptores de 3x1, Trips, Bunch y Empty van 
 - 4º rusher: Jack en 3-4-4 (en Cover 3 se invierte: Sam rushea y Jack cae al curl/flat weak), Sam en 3-3-5, Jack en 3-5-3. En 5-3-3 rushean los 5 DL.
 - Cover 3 con Nickel (4-2-5, 3-3-5): el Nickel toma el curl/flat strong y el SS baja al hook/curl strong.
 - Cover 0: el #2 strong lo toma el SS / Nickel / Spur / Bandit; el #2 weak, el Will (Jack en 3-5-3, con el FB y luego el #4 strong como alternos); el #1 weak, su CB (con el #5 strong como alterno); el RB, el Mike; el #3 strong, el FS. El resto, blitz.
-- Cover 2: safeties a 15 yd y 2 yd por fuera del hash; el Mike, a 11 yd en el hole.
+- Safeties de Cover 2, 4 y 6 (y el híbrido que hace su trabajo), desde la v1.4.0: se alinean sobre el #2 de su lado, 1 yd por fuera y a 12 yd en una mitad, 1 yd por dentro y a 10 yd en un cuarto. Sin #2, entre el #1 y la línea. Después del snap caen derecho, sin salirse de su zona: a 15 yd en Cover 2 y a 13 en los cuartos. El Mike de Cover 2, a 11 yd en el hole.
 
 ## Rutas del whiteboard (`src/data/routes.ts`)
 Cada ruta es una lista de puntos `[dx, y]`:

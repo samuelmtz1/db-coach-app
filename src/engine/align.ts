@@ -223,7 +223,7 @@ export function alignAgainst(
 
     switch (a.role.kind) {
       case 'zone': {
-        const zone = resolveZone(a.role.zone, str.strength, ball)
+        const zone = resolveZone(a.role.zone, str.strength, ball, auto.x)
         return { ...base, kind: 'zone', roleLabel: zoneLabel(a.role.zone), zone, post: zone.drop }
       }
       case 'man': {

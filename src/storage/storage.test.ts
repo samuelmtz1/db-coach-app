@@ -247,13 +247,14 @@ describe('recordar lo último', () => {
   })
 })
 
-it('las marcas hechas en la v1.3.0 siguen valiendo: el contenido de Verificar no cambió', async () => {
+it('las marcas hechas en la v1.3.0 siguen valiendo, salvo las de los safeties que cambiaron en la v1.4.0', async () => {
   openWith(v130)
   const { rows } = (await verify()).getState()
   const { buildChecklist, rowState } = await import('../features/verify/checklist')
-  for (const key of Object.keys(rows)) {
-    const combo = buildChecklist().find((c) => c.key === key)!
-    expect(combo.rows.map((r) => rowState(r, rows[key][r.id]))).not.toContain('changed')
-    expect(combo.rows.map((r) => rowState(r, rows[key][r.id]))).not.toContain('pending')
-  }
+  const state = (key: string, id: string) =>
+    rowState(buildChecklist().find((c) => c.key === key)!.rows.find((r) => r.id === id)!, rows[key][id])
+  const changed = Object.entries(rows).flatMap(([key, checks]) =>
+    Object.keys(checks).flatMap((id) => (state(key, id) === 'changed' ? [`${key} ${id}`] : [])),
+  )
+  expect(changed).toEqual(['4-3-4|cover-2 SS', '4-3-4|cover-2 FS'])
 })

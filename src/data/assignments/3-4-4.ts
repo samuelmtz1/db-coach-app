@@ -1,5 +1,5 @@
 import type { Assignment } from '../../engine/types'
-import { BLITZ, RUSH, apex, man, onHash, onReceiver, overBall, tech, zone } from '../roles'
+import { BLITZ, RUSH, apex, man, onReceiver, overBall, tech, zone } from '../roles'
 
 // 3-4-4: DE_S, NT, DE_W · SAM, MIKE, WILL, JACK · CB_S, CB_W, SS, FS
 // El 4º rusher es Jack (OLB weak). En Cover 3 se invierte: Sam rushea y Jack cae al curl/flat weak.
@@ -53,8 +53,8 @@ export const a344: Record<string, Record<string, Assignment>> = {
     WILL: { role: zone('curlFlat', 'W'), align: apex('W', 5) },
     CB_S: { role: zone('deepQuarter', 'S', 'outside'), align: onReceiver('S1', 1, 8) },
     CB_W: { role: zone('deepQuarter', 'W', 'outside'), align: onReceiver('W1', 1, 8) },
-    SS: { role: zone('deepQuarter', 'S', 'inside'), align: onHash('S', -1, 10) },
-    FS: { role: zone('deepQuarter', 'W', 'inside'), align: onHash('W', -1, 10) },
+    SS: { role: zone('deepQuarter', 'S', 'inside'), align: onReceiver('S2', -1, 10) },
+    FS: { role: zone('deepQuarter', 'W', 'inside'), align: onReceiver('W2', -1, 10) },
   },
   'cover-6': {
     DE_S: { role: RUSH },
@@ -65,7 +65,7 @@ export const a344: Record<string, Record<string, Assignment>> = {
     MIKE: { role: zone('hookCurl', 'S') },
     WILL: { role: zone('hookCurl', 'W') },
     CB_S: { role: zone('deepQuarter', 'S', 'outside'), align: onReceiver('S1', 1, 8) },
-    SS: { role: zone('deepQuarter', 'S', 'inside'), align: onHash('S', -1, 10) },
+    SS: { role: zone('deepQuarter', 'S', 'inside'), align: onReceiver('S2', -1, 10) },
     CB_W: { role: zone('flat', 'W'), align: onReceiver('W1', 1, 5) },
     FS: { role: zone('deepHalf', 'W') },
   },
