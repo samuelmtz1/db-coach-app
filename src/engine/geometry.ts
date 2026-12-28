@@ -16,7 +16,7 @@ export const LOS_YARD_LINE = 35
 
 /**
  * Separación entre linieros ofensivos (centro a centro). Es mayor que la real (~1.5 yd)
- * a propósito: igual que en Madden, el diagrama abre la línea para que no se encimen los círculos.
+ * a propósito: como en un videojuego, el diagrama abre la línea para que no se encimen los círculos.
  */
 export const OL_SPACING = 2.1
 

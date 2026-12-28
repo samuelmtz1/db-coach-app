@@ -4,7 +4,7 @@ import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import type { CompareDim } from '../../store/compareStore'
-import type { Situation } from '../shared/solve'
+import type { Situation } from '../shared/situation'
 
 export const HASH_LABELS: Record<Hash, string> = { L: 'Hash izq.', M: 'Centro', R: 'Hash der.' }
 

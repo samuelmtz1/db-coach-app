@@ -6,7 +6,7 @@ Cómo agregar o corregir frentes, covers y formaciones. Todo vive en `src/data/`
 Las asignaciones usan `'S'` (strong) y `'W'` (weak), no izquierda/derecha. El motor decide qué lado es cuál según la formación, así una sola asignación sirve para cualquier formación y hash.
 
 ## Receptores
-`S1` = #1 del lado strong (el más abierto), `S2` = #2, `W1` = #1 weak, `RB` = el corredor, `FB` = el segundo back (I-Form).
+`S1` = #1 del lado strong (el más abierto), `S2` = #2 (hasta `S5`), `W1` = #1 weak, `RB` = el corredor, `FB` = el segundo back (I-Form).
 
 ## Reglas de alineación (`src/data/roles.ts`)
 | Atajo | Significado | Ejemplo |
@@ -22,7 +22,7 @@ Las asignaciones usan `'S'` (strong) y `'W'` (weak), no izquierda/derecha. El mo
 |---|---|
 | `zone('deepThird', 'S')` | Zona. Tipos: `deepThird`, `deepHalf`, `deepQuarter` (+ `'outside'`/`'inside'`), `flat`, `curlFlat`, `hookCurl`, `hole`. Lado: `'S'`, `'W'` o `'M'` (medio). |
 | `man('S2')` | Man sobre ese receptor. Si no existe en la formación, hace blitz. |
-| `man('W2', 'FB')` | Man sobre el #2 weak; si no hay, sobre el FB; si tampoco, blitz. Se alinea sobre quien termine cubriendo. |
+| `man('W2', 'FB', 'S4')` | Man sobre el #2 weak; si no hay, sobre el FB; si tampoco, sobre el #4 strong; si no hay nadie, blitz. Se alinea sobre quien termine cubriendo. |
 | `RUSH` | Rush |
 | `BLITZ` | Blitz |
 
@@ -66,7 +66,8 @@ Las formaciones están fijas: los 3 receptores de 3x1, Trips, Bunch y Empty van 
 ## Convenciones de esta versión (estándar, pendientes de revisar con el coach)
 - 4º rusher: Jack en 3-4-4 (en Cover 3 se invierte: Sam rushea y Jack cae al curl/flat weak), Sam en 3-3-5, Jack en 3-5-3. En 5-3-3 rushean los 5 DL.
 - Cover 3 con Nickel (4-2-5, 3-3-5): el Nickel toma el curl/flat strong y el SS baja al hook/curl strong.
-- Cover 0: el #2 strong lo toma el SS / Nickel / Spur / Bandit; el #2 weak, el Will (Jack en 3-5-3, con el FB como alterno); el RB, el Mike; el #3 strong, el FS. El resto, blitz.
+- Cover 0: el #2 strong lo toma el SS / Nickel / Spur / Bandit; el #2 weak, el Will (Jack en 3-5-3, con el FB y luego el #4 strong como alternos); el #1 weak, su CB (con el #5 strong como alterno); el RB, el Mike; el #3 strong, el FS. El resto, blitz.
+- Cover 2: safeties a 15 yd y 2 yd por fuera del hash; el Mike, a 11 yd en el hole.
 
 ## Rutas del whiteboard (`src/data/routes.ts`)
 Cada ruta es una lista de puntos `[dx, y]`:
@@ -79,6 +80,7 @@ Ejemplo, un Out más corto: `{ id: 'out', name: 'Out', from: 'los', points: [[0,
 ## Renombrar posiciones
 `src/data/positions.ts`: `short` es lo que se ve dentro del círculo y `name` lo que se ve en el panel.
 
-## Limitaciones conocidas (v1.1.0)
+## Limitaciones conocidas (v1.3.1)
 - Las zonas no se ajustan a la formación (sin pattern match): un Cover 4 contra Trips se ve igual que contra 2x2.
+- En el Whiteboard, con 3 backs en el backfield, Cover 0 puede dejar al tercero sin cubrir: el motor solo distingue RB y FB.
 - Un receptor cuenta como pegado (TE) si está a menos de 1.25 espacios de OL por fuera del tackle.

@@ -1,10 +1,12 @@
 import { create } from 'zustand'
-import { createJSONStorage, persist } from 'zustand/middleware'
+import { persist } from 'zustand/middleware'
 import { clampOffense, type BoardPlayer } from '../engine/board'
 import { ballX } from '../engine/geometry'
 import { placeOffense } from '../engine/strength'
 import type { Hash, Phase, Point } from '../engine/types'
 import { FORMATIONS } from '../data/formations'
+import { INITIAL_SITUATION, isHash, sanitizeSituation } from '../features/shared/situation'
+import { KEYS, isRecord, savedState, type Cleaned } from '../storage'
 
 export type Tool = 'move' | 'route' | 'pen' | 'erase'
 export type PenColor = 'white' | 'yellow' | 'red'
@@ -65,7 +67,7 @@ function templatePlayers(formationId: string, hash: Hash): BoardPlayerState[] {
   }))
 }
 
-export function emptyDoc(formationId = 'shotgun-2x2', hash: Hash = 'M'): BoardDoc {
+export function emptyDoc(formationId = INITIAL_SITUATION.formationId, hash: Hash = INITIAL_SITUATION.hash): BoardDoc {
   return { schemaVersion: 1, formationId, hash, players: templatePlayers(formationId, hash), routes: {}, strokes: [] }
 }
 
@@ -99,9 +101,65 @@ const DEFAULT_UI: BoardUi = {
   dashed: false,
   color: 'yellow',
   showDefense: true,
-  frontId: '4-3-4',
-  coverageId: 'cover-3',
+  frontId: INITIAL_SITUATION.frontId,
+  coverageId: INITIAL_SITUATION.coverageId,
   phase: 'pre',
+}
+
+type SavedBoard = Pick<BoardState, 'doc' | 'ui'>
+
+const isPoint = (x: unknown): x is Point => isRecord(x) && Number.isFinite(x.x) && Number.isFinite(x.y)
+const isLine = (x: unknown): x is Point[] => Array.isArray(x) && x.every(isPoint)
+const isColor = (x: unknown): x is PenColor => x === 'white' || x === 'yellow' || x === 'red'
+const isTool = (x: unknown): x is Tool => x === 'move' || x === 'route' || x === 'pen' || x === 'erase'
+
+const isPlayer = (x: unknown): x is BoardPlayerState =>
+  isRecord(x) &&
+  typeof x.id === 'string' &&
+  typeof x.label === 'string' &&
+  isPoint(x.pos) &&
+  typeof x.eligible === 'boolean' &&
+  typeof x.lineman === 'boolean' &&
+  (x.presnap === undefined || isPoint(x.presnap))
+
+const isRoute = (x: unknown): x is BoardRoute =>
+  isRecord(x) && isLine(x.points) && typeof x.dashed === 'boolean' && (x.templateId === null || typeof x.templateId === 'string')
+
+const isStroke = (x: unknown): x is Stroke =>
+  isRecord(x) && typeof x.id === 'string' && isLine(x.points) && typeof x.dashed === 'boolean' && isColor(x.color)
+
+const isBoardDoc = (x: unknown): x is BoardDoc =>
+  isRecord(x) &&
+  x.schemaVersion === 1 &&
+  typeof x.formationId === 'string' &&
+  isHash(x.hash) &&
+  Array.isArray(x.players) &&
+  x.players.every(isPlayer) &&
+  isRecord(x.routes) &&
+  Object.values(x.routes).every(isRoute) &&
+  Array.isArray(x.strokes) &&
+  x.strokes.every(isStroke)
+
+/** La pizarra se abre completa o no se abre. La configuración se rehace campo por campo. */
+function cleanBoard(saved: unknown): Cleaned<SavedBoard> {
+  if (!isRecord(saved) || !isBoardDoc(saved.doc)) return { state: null, intact: false }
+  const ui = isRecord(saved.ui) ? saved.ui : {}
+  const { frontId, coverageId } = sanitizeSituation(ui)
+  return {
+    intact: true,
+    state: {
+      doc: saved.doc,
+      ui: {
+        tool: isTool(ui.tool) ? ui.tool : DEFAULT_UI.tool,
+        dashed: typeof ui.dashed === 'boolean' ? ui.dashed : DEFAULT_UI.dashed,
+        color: isColor(ui.color) ? ui.color : DEFAULT_UI.color,
+        showDefense: typeof ui.showDefense === 'boolean' ? ui.showDefense : DEFAULT_UI.showDefense,
+        frontId,
+        coverageId,
+        phase: ui.phase === 'pre' || ui.phase === 'post' ? ui.phase : DEFAULT_UI.phase,
+      },
+    },
+  }
 }
 
 export const useBoardStore = create<BoardState>()(
@@ -162,16 +220,11 @@ export const useBoardStore = create<BoardState>()(
       }
     },
     {
-      // La pizarra actual se guarda en este dispositivo. La biblioteca de jugadas llega en v1.4.0.
-      name: 'db-coach:whiteboard',
+      // La pizarra actual se guarda sola en este dispositivo. La biblioteca de jugadas llega en v1.6.0.
+      name: KEYS.whiteboard,
       version: 1,
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ doc: s.doc, ui: s.ui }),
-      merge: (persisted, current) => {
-        const p = persisted as Partial<Pick<BoardState, 'doc' | 'ui'>> | undefined
-        const doc = p?.doc?.schemaVersion === 1 && Array.isArray(p.doc.players) ? p.doc : current.doc
-        return { ...current, doc, ui: { ...current.ui, ...p?.ui } }
-      },
+      storage: savedState(cleanBoard, 'Whiteboard'),
+      partialize: (s): SavedBoard => ({ doc: s.doc, ui: s.ui }),
     },
   ),
 )

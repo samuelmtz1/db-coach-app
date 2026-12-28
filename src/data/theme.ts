@@ -20,6 +20,8 @@ export const FIELD_COLORS = {
   outOfBounds: '#1f4a28',
   lines: '#f4f4f0',
   los: '#5aa9ff',
+  /** Borde oscuro de las líneas y los nombres que se pierden sobre el pasto. */
+  casing: '#0d1117',
   defense: '#0f1724',
   offense: '#f5f5f2',
   offenseText: '#14171b',

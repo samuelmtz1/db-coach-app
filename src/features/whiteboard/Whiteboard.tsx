@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Legend } from '../../components/field/Legend'
 import { OptionGroup } from '../../components/ui/OptionGroup'
 import { SnapToggle } from '../../components/ui/SnapToggle'
+import { useMediaQuery } from '../../components/ui/useMediaQuery'
 import { resolveBoardOffense, routeOffsets } from '../../engine/board'
 import { ballX } from '../../engine/geometry'
 import type { Hash } from '../../engine/types'
@@ -26,6 +27,9 @@ const COLOR_NAMES: Record<PenColor, string> = { white: 'Blanco', yellow: 'Amaril
 const toolbarButton =
   'min-h-11 rounded-lg border border-line bg-panel px-4 font-display text-lg font-bold transition-colors hover:border-muted active:bg-line disabled:border-transparent disabled:bg-transparent disabled:text-muted/70'
 
+const panelButton =
+  'min-h-11 rounded-md border border-line bg-panel-2 px-2 font-display text-base font-semibold transition-colors hover:border-muted active:bg-line disabled:border-transparent disabled:bg-transparent disabled:text-muted/70'
+
 export function Whiteboard() {
   const doc = useBoardStore((s) => s.doc)
   const ui = useBoardStore((s) => s.ui)
@@ -33,6 +37,8 @@ export function Whiteboard() {
   const canUndo = useBoardStore((s) => s.past.length > 0)
   const canRedo = useBoardStore((s) => s.future.length > 0)
   const store = useBoardStore.getState()
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const panelRef = useRef<HTMLElement>(null)
 
   const ball = ballX(doc.hash)
   const offense = resolveBoardOffense(doc.players, ball)
@@ -102,219 +108,247 @@ export function Whiteboard() {
     })
   }
 
+  /** Suelta al jugador y deja el foco en el panel, que vuelve a mostrar la configuración. */
+  const done = () => {
+    store.select(null)
+    panelRef.current?.focus()
+  }
+
   const hasDrawings =
     doc.strokes.length > 0 || Object.keys(doc.routes).length > 0 || doc.players.some((p) => p.presnap)
 
-  return (
-    <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-6">
-      {/* En pantallas angostas la pizarra va primero; la configuración queda debajo. */}
-      <aside className="order-2 grid content-start gap-5 rounded-lg border border-line bg-panel p-4 sm:grid-cols-2 lg:order-1 lg:grid-cols-1">
-        <OptionGroup
-          label="Plantilla de formación"
-          value={doc.formationId}
-          onChange={store.loadFormation}
-          columns={2}
-          options={FORMATIONS.map((f) => ({ value: f.id, label: f.name, disabled: !f.available }))}
-          note="Elegir una plantilla reacomoda a la ofensiva y borra rutas y motion."
-        />
-        <OptionGroup<Hash>
-          label="Balón en"
-          value={doc.hash}
-          onChange={store.setHash}
-          options={HASH_OPTIONS}
-          note="Todo se recorre con el balón."
-        />
-        <fieldset className="grid gap-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-1 lg:grid-cols-1">
-          <legend className="sr-only">Defensa</legend>
-          <OptionGroup<'on' | 'off'>
-            label="Defensa"
-            value={ui.showDefense ? 'on' : 'off'}
-            onChange={(v) => store.setUi({ showDefense: v === 'on' })}
+  const board = (
+    <section key="board" className="min-w-0" aria-label="Pizarra">
+      <div className="mb-3 flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="min-w-0">
+          <OptionGroup<Tool>
+            label="Herramienta"
+            value={ui.tool}
+            onChange={(tool) => store.setUi({ tool })}
+            columns={4}
+            options={TOOLS}
+          />
+        </div>
+        <div className="w-44">
+          <OptionGroup<'solid' | 'dashed'>
+            label="Línea"
+            value={ui.dashed ? 'dashed' : 'solid'}
+            onChange={(v) => setDashed(v === 'dashed')}
             columns={2}
             options={[
-              { value: 'on', label: 'Mostrar' },
-              { value: 'off', label: 'Ocultar' },
+              { value: 'solid', label: 'Sólida', hint: 'Rutas' },
+              { value: 'dashed', label: 'Punteada', hint: 'Motion' },
             ]}
-            note={ui.showDefense ? 'Se recalcula cuando mueves a un receptor.' : undefined}
           />
+        </div>
+        <fieldset>
+          <legend className="mb-2 font-display text-sm font-semibold tracking-wide text-muted">Color del lápiz</legend>
+          <div className="flex gap-1.5">
+            {(Object.keys(PEN_COLORS) as PenColor[]).map((c) => {
+              const active = ui.color === c && ui.tool === 'pen'
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={`Lápiz ${COLOR_NAMES[c].toLowerCase()}`}
+                  title={COLOR_NAMES[c]}
+                  onClick={() => store.setUi({ color: c, tool: 'pen' })}
+                  className={[
+                    'grid h-11 w-11 place-items-center rounded-md border transition-colors',
+                    active ? 'border-accent bg-panel-2' : 'border-line bg-panel-2 hover:border-muted',
+                  ].join(' ')}
+                >
+                  <span
+                    className={['block h-5 w-5 rounded-full', ui.color === c ? 'ring-2 ring-text ring-offset-2 ring-offset-panel-2' : ''].join(' ')}
+                    style={{ background: PEN_COLORS[c] }}
+                    aria-hidden="true"
+                  />
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" onClick={store.undo} disabled={!canUndo} className={toolbarButton} title="⌘Z / Ctrl+Z">
+            Deshacer
+          </button>
+          <button type="button" onClick={store.redo} disabled={!canRedo} className={toolbarButton} title="⇧⌘Z / Ctrl+Y">
+            Rehacer
+          </button>
+          <button
+            type="button"
+            onClick={store.clearDrawings}
+            disabled={!hasDrawings}
+            className={toolbarButton}
+            title="Borra rutas, motion y dibujos a mano. Se puede deshacer."
+          >
+            Borrar dibujos
+          </button>
+        </div>
+      </div>
+
+      <div className="mb-2 flex min-h-14 flex-col items-start justify-between gap-x-3 gap-y-2 sm:flex-row sm:items-center">
+        {/* Nada aquí arriba cambia al arrastrar: si el campo se recorriera a media jugada, el dedo caería en otra yarda. */}
+        <h2 className="line-clamp-2 min-h-[2lh] min-w-0 font-display text-2xl font-bold leading-tight sm:min-h-0">
+          {formation?.name ?? 'Formación libre'}
           {ui.showDefense && (
             <>
-              <OptionGroup
-                label="Frente"
-                value={ui.frontId}
-                onChange={(frontId) => store.setUi({ frontId })}
-                options={FRONTS.map((f) => ({ value: f.id, label: f.name, disabled: !f.available, hint: f.personnel }))}
-              />
-              <OptionGroup
-                label="Cover"
-                value={ui.coverageId}
-                onChange={(coverageId) => store.setUi({ coverageId })}
-                options={COVERAGES.map((c) => ({ value: c.id, label: c.name.replace('Cover ', 'C'), disabled: !c.available, hint: c.summary }))}
-              />
+              {' '}
+              <span className="text-muted">vs</span> {front.name} · {coverage.name}
             </>
           )}
-        </fieldset>
-      </aside>
+        </h2>
+        {/* Sin defensa no hay snap, pero su lugar se queda: el campo no debe subir. */}
+        <div className={ui.showDefense ? undefined : 'invisible'}>
+          <SnapToggle phase={ui.phase} onChange={(phase) => store.setUi({ phase })} shortcut />
+        </div>
+      </div>
 
-      <section className="order-1 min-w-0 lg:order-2" aria-label="Pizarra">
-        <div className="mb-3 flex flex-wrap items-end gap-x-4 gap-y-3">
-          <div className="min-w-0">
-            <OptionGroup<Tool>
-              label="Herramienta"
-              value={ui.tool}
-              onChange={(tool) => store.setUi({ tool })}
-              columns={4}
-              options={TOOLS}
-            />
-          </div>
-          <div className="w-44">
-            <OptionGroup<'solid' | 'dashed'>
-              label="Línea"
-              value={ui.dashed ? 'dashed' : 'solid'}
-              onChange={(v) => setDashed(v === 'dashed')}
-              columns={2}
-              options={[
-                { value: 'solid', label: 'Sólida', hint: 'Rutas' },
-                { value: 'dashed', label: 'Punteada', hint: 'Motion' },
-              ]}
-            />
-          </div>
-          <fieldset>
-            <legend className="mb-2 font-display text-sm font-semibold tracking-wide text-muted">Color del lápiz</legend>
-            <div className="flex gap-1.5">
-              {(Object.keys(PEN_COLORS) as PenColor[]).map((c) => {
-                const active = ui.color === c && ui.tool === 'pen'
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={`Lápiz ${COLOR_NAMES[c].toLowerCase()}`}
-                    title={COLOR_NAMES[c]}
-                    onClick={() => store.setUi({ color: c, tool: 'pen' })}
-                    className={[
-                      'grid h-11 w-11 place-items-center rounded-md border transition-colors',
-                      active ? 'border-accent bg-panel-2' : 'border-line bg-panel-2 hover:border-muted',
-                    ].join(' ')}
-                  >
-                    <span
-                      className={['block h-5 w-5 rounded-full', ui.color === c ? 'ring-2 ring-text ring-offset-2 ring-offset-panel-2' : ''].join(' ')}
-                      style={{ background: PEN_COLORS[c] }}
-                      aria-hidden="true"
-                    />
-                  </button>
-                )
-              })}
-            </div>
-          </fieldset>
-          <div className="flex flex-wrap gap-1.5">
-            <button type="button" onClick={store.undo} disabled={!canUndo} className={toolbarButton} title="⌘Z / Ctrl+Z">
-              Deshacer
-            </button>
-            <button type="button" onClick={store.redo} disabled={!canRedo} className={toolbarButton} title="⇧⌘Z / Ctrl+Y">
-              Rehacer
-            </button>
+      {result && !result.ok && (
+        <p role="alert" className="mb-2 rounded-lg border border-line bg-panel px-4 py-2 text-sm">
+          No se puede dibujar la defensa: <span className="text-muted">{result.message}</span>
+        </p>
+      )}
+
+      <div className="overflow-hidden rounded-lg border border-line">
+        <BoardCanvas
+          defense={snap}
+          phase={ui.phase}
+          label={`Whiteboard: ${formation?.name ?? 'formación'}${snap ? ` contra ${front.name} ${coverage.name}` : ''}`}
+        />
+      </div>
+    </section>
+  )
+
+  // Con un jugador elegido, el panel es suyo: sus rutas quedan junto al campo, sin bajar la página.
+  const panel = (
+    <aside
+      key="panel"
+      ref={panelRef}
+      tabIndex={-1}
+      aria-label={selected ? `Ruta de ${selected.label}` : 'Configuración de la pizarra'}
+      className="grid content-start gap-5 rounded-lg border border-line bg-panel p-4 outline-none sm:grid-cols-2 lg:row-span-2 lg:grid-cols-1"
+    >
+      {selected ? (
+        <div className="grid content-start gap-4 sm:col-span-2 lg:col-span-1">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="min-w-0 font-display text-xl leading-tight font-bold" aria-live="polite">
+              Ruta de <span className="text-accent">{selected.label}</span>
+              <span className="block text-base font-semibold text-muted">
+                {selectedRoute
+                  ? `${selectedRoute.templateId ? ROUTES.find((r) => r.id === selectedRoute.templateId)?.name : 'A mano'}${selectedRoute.dashed ? ', punteada' : ''}`
+                  : 'Sin ruta'}
+              </span>
+            </h3>
             <button
               type="button"
-              onClick={store.clearDrawings}
-              disabled={!hasDrawings}
-              className={toolbarButton}
-              title="Borra rutas, motion y dibujos a mano. Se puede deshacer."
+              onClick={done}
+              className="min-h-11 rounded-md border border-accent bg-accent px-5 font-display text-lg font-bold text-ink transition-opacity hover:opacity-90 active:opacity-80"
             >
-              Borrar dibujos
+              Listo
             </button>
           </div>
+          <OptionGroup
+            label="Rutas"
+            value={selectedRoute?.templateId ?? ''}
+            onChange={applyRoute}
+            columns={wide ? 2 : 6}
+            options={ROUTES.map((r) => ({ value: r.id, label: r.name }))}
+          />
+          <div className="grid grid-cols-2 gap-1.5">
+            <button type="button" onClick={togglePresnap} className={panelButton} aria-pressed={Boolean(selected.presnap)}>
+              {selected.presnap ? 'Quitar pre-snap' : 'Marcar pre-snap'}
+            </button>
+            <button type="button" onClick={clearRoute} disabled={!selectedRoute} className={panelButton}>
+              Borrar ruta
+            </button>
+          </div>
+          <p className="text-sm text-muted">
+            {ui.tool === 'route'
+              ? `Toca el campo para agregar puntos a la ruta de ${selected.label}.`
+              : selected.presnap
+                ? `Arrastra a ${selected.label}: la línea punteada marca el motion desde el círculo de pre-snap.`
+                : 'Marcar pre-snap deja un círculo punteado donde está ahora, para dibujar un motion.'}
+          </p>
         </div>
-
-        <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-3">
-          {/* Nada aquí arriba cambia al arrastrar: si el campo se recorriera a media jugada, el dedo caería en otra yarda. */}
-          <h2 className="font-display text-2xl font-bold leading-tight">
-            {formation?.name ?? 'Formación libre'}
+      ) : (
+        <>
+          <OptionGroup
+            label="Plantilla de formación"
+            value={doc.formationId}
+            onChange={store.loadFormation}
+            columns={2}
+            options={FORMATIONS.map((f) => ({ value: f.id, label: f.name, disabled: !f.available }))}
+            note="Elegir una plantilla reacomoda a la ofensiva y borra rutas y motion."
+          />
+          <OptionGroup<Hash>
+            label="Balón en"
+            value={doc.hash}
+            onChange={store.setHash}
+            options={HASH_OPTIONS}
+            note="Todo se recorre con el balón."
+          />
+          <fieldset className="grid gap-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-1 lg:grid-cols-1">
+            <legend className="sr-only">Defensa</legend>
+            <OptionGroup<'on' | 'off'>
+              label="Defensa"
+              value={ui.showDefense ? 'on' : 'off'}
+              onChange={(v) => store.setUi({ showDefense: v === 'on' })}
+              columns={2}
+              options={[
+                { value: 'on', label: 'Mostrar' },
+                { value: 'off', label: 'Ocultar' },
+              ]}
+              note={ui.showDefense ? 'Se recalcula cuando mueves a un receptor.' : undefined}
+            />
             {ui.showDefense && (
               <>
-                {' '}
-                <span className="text-muted">vs</span> {front.name} · {coverage.name}
+                <OptionGroup
+                  label="Frente"
+                  value={ui.frontId}
+                  onChange={(frontId) => store.setUi({ frontId })}
+                  options={FRONTS.map((f) => ({ value: f.id, label: f.name, disabled: !f.available, hint: f.personnel }))}
+                />
+                <OptionGroup
+                  label="Cover"
+                  value={ui.coverageId}
+                  onChange={(coverageId) => store.setUi({ coverageId })}
+                  options={COVERAGES.map((c) => ({ value: c.id, label: c.name.replace('Cover ', 'C'), disabled: !c.available, hint: c.summary }))}
+                />
               </>
             )}
-          </h2>
-          {ui.showDefense && <SnapToggle phase={ui.phase} onChange={(phase) => store.setUi({ phase })} shortcut />}
-        </div>
+          </fieldset>
+        </>
+      )}
+    </aside>
+  )
 
-        {result && !result.ok && (
-          <p role="alert" className="mb-2 rounded-lg border border-line bg-panel px-4 py-2 text-sm">
-            No se puede dibujar la defensa: <span className="text-muted">{result.message}</span>
-          </p>
-        )}
+  const details = (
+    <div key="details" className="grid content-start gap-3">
+      {snap && (
+        <p className="text-sm text-muted" aria-live="polite">
+          Strength: <span className="text-text">{snap.strength === 'R' ? 'derecha' : 'izquierda'}</span> · {snap.strengthReason}
+        </p>
+      )}
 
-        <div className="overflow-hidden rounded-lg border border-line">
-          <BoardCanvas
-            defense={snap}
-            phase={ui.phase}
-            label={`Whiteboard: ${formation?.name ?? 'formación'}${snap ? ` contra ${front.name} ${coverage.name}` : ''}`}
-          />
-        </div>
-        {snap && (
-          <p className="mt-1 text-sm text-muted" aria-live="polite">
-            Strength: <span className="text-text">{snap.strength === 'R' ? 'derecha' : 'izquierda'}</span> · {snap.strengthReason}
-          </p>
-        )}
+      <p className="text-sm text-muted">
+        {ui.tool === 'route'
+          ? 'Ruta a mano: primero toca a un receptor o a un back, luego toca el campo punto por punto.'
+          : ui.tool === 'pen'
+            ? 'Lápiz: dibuja con el dedo. La línea sólida o punteada y el color aplican al siguiente trazo.'
+            : ui.tool === 'erase'
+              ? 'Borrador: pasa el dedo sobre un trazo, una ruta o un círculo de pre-snap.'
+              : 'Toca a un receptor o a un back para darle una ruta del menú. Arrástralo para moverlo: la defensa se ajusta sola.'}
+      </p>
+      {ui.showDefense && <Legend />}
+    </div>
+  )
 
-        <div className="mt-3 rounded-lg border border-line bg-panel p-4" aria-live="polite">
-          {selected ? (
-            <div className="grid gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="font-display text-xl font-bold">
-                  Ruta de <span className="text-accent">{selected.label}</span>
-                  {selectedRoute && (
-                    <span className="ml-2 text-base font-semibold text-muted">
-                      {selectedRoute.templateId ? ROUTES.find((r) => r.id === selectedRoute.templateId)?.name : 'a mano'}
-                      {selectedRoute.dashed && ', punteada'}
-                    </span>
-                  )}
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  <button type="button" onClick={togglePresnap} className={toolbarButton} aria-pressed={Boolean(selected.presnap)}>
-                    {selected.presnap ? 'Quitar pre-snap' : 'Marcar pre-snap'}
-                  </button>
-                  <button type="button" onClick={clearRoute} disabled={!selectedRoute} className={toolbarButton}>
-                    Borrar ruta
-                  </button>
-                </div>
-              </div>
-              <OptionGroup
-                label="Rutas"
-                value={selectedRoute?.templateId ?? ''}
-                onChange={applyRoute}
-                columns={6}
-                options={ROUTES.map((r) => ({ value: r.id, label: r.name }))}
-              />
-              <p className="text-sm text-muted">
-                {ui.tool === 'route'
-                  ? `Toca el campo para agregar puntos a la ruta de ${selected.label}.`
-                  : selected.presnap
-                    ? `Arrastra a ${selected.label}: la línea punteada marca el motion desde el círculo de pre-snap.`
-                    : `Arrastra a ${selected.label} para moverlo. "Marcar pre-snap" deja un círculo punteado donde está ahora, para dibujar un motion.`}
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-muted">
-              {ui.tool === 'route'
-                ? 'Ruta a mano: primero toca a un receptor o a un back, luego toca el campo punto por punto.'
-                : ui.tool === 'pen'
-                  ? 'Lápiz: dibuja con el dedo. La línea sólida o punteada y el color aplican al siguiente trazo.'
-                  : ui.tool === 'erase'
-                    ? 'Borrador: pasa el dedo sobre un trazo, una ruta o un círculo de pre-snap.'
-                    : 'Toca a un receptor o a un back para darle una ruta del menú. Arrástralo para moverlo: la defensa se ajusta sola.'}
-            </p>
-          )}
-        </div>
-
-        {ui.showDefense && (
-          <div className="mt-3">
-            <Legend />
-          </div>
-        )}
-      </section>
+  // El orden en el documento es el mismo que se ve: a lo ancho el panel va primero; en una columna, bajo el campo.
+  return (
+    <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:gap-y-3">
+      {wide ? [panel, board, details] : [board, panel, details]}
     </div>
   )
 }

@@ -85,3 +85,38 @@ describe('rutas', () => {
     expect(distToPolyline({ x: 0, y: 0 }, [])).toBe(Infinity)
   })
 })
+
+describe('Cover 0 con 4 o 5 receptores de un lado', () => {
+  // Distancia al balón de cada receptor, de afuera hacia adentro. Los 5 elegibles son X, H, Y, Z y RB.
+  const cases = [
+    { name: '4x1', strong: [15, 12, 9, 6.5], weak: [12], back: false },
+    { name: '4 de un lado más RB', strong: [15, 12, 9, 6.5], weak: [], back: true },
+    { name: '5x0', strong: [16.5, 14, 11.5, 9, 6.5], weak: [], back: false },
+  ]
+  const ids = ['X', 'H', 'Y', 'Z', 'RB']
+
+  for (const c of cases) {
+    for (const f of FRONTS) {
+      it(`${f.name} contra ${c.name}: nadie libre ni con doble cobertura`, () => {
+        for (const hash of HASHES) {
+          for (const side of [1, -1]) {
+            const ball = ballX(hash)
+            const spots = [
+              ...c.strong.map((d) => ({ x: ball + side * d, y: -1 })),
+              ...c.weak.map((d) => ({ x: ball - side * d, y: -1 })),
+              ...(c.back ? [{ x: ball - 2, y: -5 }] : []),
+            ]
+            const players = toBoard('empty', hash)
+              .filter((p) => !p.eligible)
+              .concat(spots.map((pos, i) => ({ id: ids[i], label: ids[i], pos, eligible: true, lineman: false })))
+            const s = alignAgainst(f, 'cover-0', ASSIGNMENTS[f.id]['cover-0'], resolveBoardOffense(players, ball), ball)
+            const covered = s.defense.flatMap((d) => d.manTargetId ?? [])
+            expect(covered.sort(), `${hash} ${side}`).toEqual([...ids].sort())
+            const onFourth = s.defense.find((d) => d.manTargetId === ids[3])!
+            expect(onFourth.roleLabel).toBe('Man #4 Strong')
+          }
+        }
+      })
+    }
+  }
+})

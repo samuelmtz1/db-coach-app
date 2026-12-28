@@ -12,6 +12,8 @@ interface Props<T extends string> {
   onChange: (value: T) => void
   columns?: Columns
   note?: string
+  /** 2 = reserva dos renglones, para notas que cambian de largo y empujarían el campo. */
+  noteLines?: 1 | 2
 }
 
 type Columns = 2 | 3 | 4 | 5 | 6
@@ -26,7 +28,7 @@ const GRID: Record<Columns, string> = {
 }
 
 /** Grupo de botones excluyentes (tipo radio), cómodo para el dedo en iPad. */
-export function OptionGroup<T extends string>({ label, value, options, onChange, columns = 3, note }: Props<T>) {
+export function OptionGroup<T extends string>({ label, value, options, onChange, columns = 3, note, noteLines = 1 }: Props<T>) {
   return (
     <fieldset>
       <legend className="mb-2 font-display text-sm font-semibold tracking-wide text-muted">{label}</legend>
@@ -54,7 +56,7 @@ export function OptionGroup<T extends string>({ label, value, options, onChange,
           )
         })}
       </div>
-      {note && <p className="mt-1.5 text-xs text-muted">{note}</p>}
+      {note && <p className={['mt-1.5 text-xs text-muted', noteLines === 2 ? 'min-h-[2lh]' : ''].join(' ')}>{note}</p>}
     </fieldset>
   )
 }

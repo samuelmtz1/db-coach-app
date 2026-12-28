@@ -6,7 +6,8 @@ import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS, VERIFY_FORMATION_ID } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import { position } from '../../data/positions'
-import { comboKey, type ComboNote, type RowCheck, type ViewRef } from '../../store/verifyStore'
+import { comboKey, type ComboNote, type RowCheck, type VerifyFilters, type ViewRef } from '../../store/verifyStore'
+import { INITIAL_SITUATION } from '../shared/situation'
 
 export interface ChecklistRow {
   id: string
@@ -67,6 +68,16 @@ export function buildChecklist(): Combo[] {
       }
     }),
   )
+}
+
+/** El frente que Samuel revisa primero. */
+export const BASE_FRONT = FRONTS.find((f) => f.id === INITIAL_SITUATION.frontId)!
+
+/** Lo que queda a la vista. Las marcas de lo oculto no se tocan: el resumen se arma siempre con la lista completa. */
+export function filterChecklist(combos: Combo[], filters: VerifyFilters): Combo[] {
+  return combos
+    .filter((c) => !filters.baseFront || c.front.id === BASE_FRONT.id)
+    .map((c) => (filters.lbDb ? { ...c, rows: c.rows.filter((r) => r.group !== 'DL') } : c))
 }
 
 export function rowState(row: ChecklistRow, check: RowCheck | undefined): RowState {

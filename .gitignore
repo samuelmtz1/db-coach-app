@@ -4,3 +4,12 @@ dist
 .DS_Store
 coverage
 *.tsbuildinfo
+
+# Plan de trabajo local: el repo es público
+blueprint/
+*.code-workspace
+
+# Material privado del coach: respaldos de la app y sus documentos
+*respaldo*.json
+docs/source/*
+!docs/source/README.md

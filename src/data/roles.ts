@@ -9,7 +9,7 @@ export const zone = (type: ZoneSpec['type'], side: ZoneSpec['side'], slot?: Zone
   zone: { type, side, slot },
 })
 
-/** man('W2', 'FB'): man sobre el #2 weak; si no hay #2 weak, sobre el FB; si tampoco, blitz. */
+/** man('W2', 'FB', 'S4'): man sobre el #2 weak; si no hay, sobre el FB; si tampoco, sobre el #4 strong; si no hay nadie, blitz. */
 export const man = (target: ReceiverRef, ...fallback: ReceiverRef[]): Role => ({
   kind: 'man',
   target,

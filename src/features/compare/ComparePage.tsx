@@ -1,4 +1,5 @@
 import { Legend } from '../../components/field/Legend'
+import { FieldHeading } from '../../components/ui/FieldHeading'
 import { OptionGroup } from '../../components/ui/OptionGroup'
 import { SelectField } from '../../components/ui/SelectField'
 import { SnapToggle } from '../../components/ui/SnapToggle'
@@ -9,7 +10,8 @@ import { colorFor } from '../../data/theme'
 import { defenderName, defenderShort } from '../../data/positions'
 import { useCompareStore, type CompareDim } from '../../store/compareStore'
 import { Diagram } from '../coverage-lab/Diagram'
-import { solve, type Situation, type SolveResult } from '../shared/solve'
+import type { Situation } from '../shared/situation'
+import { solve, type SolveResult } from '../shared/solve'
 import { DIMS, DIM_ORDER, HASH_LABELS, nextOption, optionLabel, paneOptions, sideSituation } from './compare'
 
 /** Columnas del selector de A / B según cuántas opciones tiene la dimensión. */
@@ -64,25 +66,17 @@ export function ComparePage() {
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-2xl font-bold leading-tight sm:text-3xl">
-            {optionLabel(s.dim, s.a)} <span className="text-muted">vs</span> {optionLabel(s.dim, s.b)}
-          </h2>
-          <p className="text-sm text-muted" aria-live="polite">
-            {diffHeadline(diff, s.a === s.b)}
-          </p>
-        </div>
+      <div>
+        <FieldHeading
+          title={
+            <>
+              {optionLabel(s.dim, s.a)} <span className="text-muted">vs</span> {optionLabel(s.dim, s.b)}
+            </>
+          }
+          detail={diffHeadline(diff, s.a === s.b)}
+        />
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={s.swap}
-            disabled={s.a === s.b}
-            title="Intercambia los campos A y B"
-            className={secondaryButton}
-          >
-            Invertir A ⇄ B
-          </button>
+          <SnapToggle phase={s.phase} onChange={s.setPhase} shortcut />
           <button
             type="button"
             aria-pressed={s.highlight}
@@ -92,7 +86,15 @@ export function ComparePage() {
           >
             Resaltar cambios: {s.highlight ? 'Sí' : 'No'}
           </button>
-          <SnapToggle phase={s.phase} onChange={s.setPhase} shortcut />
+          <button
+            type="button"
+            onClick={s.swap}
+            disabled={s.a === s.b}
+            title="Intercambia los campos A y B"
+            className={secondaryButton}
+          >
+            Invertir A ⇄ B
+          </button>
         </div>
       </div>
 

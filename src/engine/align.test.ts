@@ -154,6 +154,14 @@ describe('alignDefense: todas las combinaciones', () => {
                 expect(dist, `${s.defense[i].id}-${s.defense[j].id} ${where}`).toBeGreaterThanOrEqual(2.1)
               }
             }
+            // Post-snap: lo que se dibuja (el drop si juega zona, su lugar si no) tampoco se encima.
+            const drawn = s.defense.map((d) => (d.kind === 'zone' ? d.post : d.pre))
+            for (let i = 0; i < drawn.length; i++) {
+              for (let j = i + 1; j < drawn.length; j++) {
+                const dist = Math.hypot(drawn[i].x - drawn[j].x, drawn[i].y - drawn[j].y)
+                expect(dist, `post ${s.defense[i].id}-${s.defense[j].id} ${where}`).toBeGreaterThanOrEqual(2.1)
+              }
+            }
             // Nadie repite zona y nadie repite receptor en man.
             const zones = s.defense.filter((d) => d.zone).map((d) => d.zone!.id)
             expect(new Set(zones).size, where).toBe(zones.length)

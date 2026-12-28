@@ -5,6 +5,27 @@ Todas las versiones siguen [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.P
 - **MENOR**: funcionalidad nueva compatible (tab, frente, cover, formación).
 - **MAYOR**: cambios que rompen lo anterior (p. ej. formato de jugadas guardadas).
 
+## [1.3.1] - Sin publicar
+### Corregido
+- **Cover 2:** con el balón en un hash, un safety quedaba encima del Mike en post-snap. Los safeties caen a 15 yd y 2 yd por fuera del hash; el Mike, a 11 yd en el hole.
+- **Cover 0:** cubre hasta 4 receptores de un lado (y Empty 5x0) con defensores que antes hacían blitz.
+- Los nombres de zona ya no quedan debajo de un jugador ni encima de otro nombre.
+- Las líneas de man, blitz y rush llevan borde oscuro para leerse en la TV. La leyenda usa los mismos trazos y agrega Drop.
+- El campo ya no cambia de lugar al cambiar frente, cover, formación, hash o snap, ni al mover a un defensor.
+- Un toque con un poco de deslizamiento selecciona en lugar de mover. Un segundo dedo o la palma ya no interrumpe lo que haces.
+- Si no hay espacio para guardar o el navegador no lo permite, la app sigue funcionando y avisa. Antes fallaba.
+### Agregado
+- Coberturas y Comparar recuerdan lo último que viste.
+- Whiteboard: al tocar a un receptor o a un back, sus 12 rutas aparecen en el panel. **Listo** regresa a la configuración.
+- Verificar: filtros **Solo LB y DB** y **Solo 4-3-4**, encendidos al abrir (de 330 renglones a 35). El resumen incluye todas las marcas.
+- Coberturas: el campo dice qué defensores moviste a mano, hasta que toques **Reset**.
+- Si algo guardado está dañado, se abre lo que sí se puede leer y queda una copia del original.
+- Licencias de las dependencias en el pie de página.
+### Cambiado
+- La página no puede cargar ni mandar nada a otro dominio.
+- Cada rama `release/` pasa lint, tests y build en GitHub antes de llegar a `main`.
+- Dependencias de desarrollo al día (12 avisos de seguridad resueltos; ninguno estaba en la app publicada).
+
 ## [1.3.0] - 2026-11-10
 ### Agregado
 - Tab **Whiteboard** para usar en vivo:

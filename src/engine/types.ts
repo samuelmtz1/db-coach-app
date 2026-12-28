@@ -52,9 +52,10 @@ export type Group = 'DL' | 'LB' | 'DB'
 
 /**
  * Receptor por lado y número de afuera hacia adentro: S1 = #1 del lado strong.
+ * S4 y S5 solo aparecen en el whiteboard, cuando el coach junta receptores de un lado.
  * RB = corredor (o el primer back elegible); FB = el segundo back elegible (I-Form).
  */
-export type ReceiverRef = 'S1' | 'S2' | 'S3' | 'W1' | 'W2' | 'W3' | 'RB' | 'FB'
+export type ReceiverRef = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'W1' | 'W2' | 'W3' | 'RB' | 'FB'
 
 export type AlignRule =
   /** Técnica de DL/LB relativa a la OL (0 = cabeza del centro, 5 = hombro externo del tackle...). */

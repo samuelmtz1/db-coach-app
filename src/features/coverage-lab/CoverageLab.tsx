@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { FieldHeading } from '../../components/ui/FieldHeading'
 import { OptionGroup } from '../../components/ui/OptionGroup'
 import { SnapToggle } from '../../components/ui/SnapToggle'
 import { useSnapShortcut } from '../../components/ui/useSnapShortcut'
@@ -7,7 +8,7 @@ import type { Hash } from '../../engine/types'
 import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
-import { position } from '../../data/positions'
+import { defenderShort, position } from '../../data/positions'
 import { useLabStore } from '../../store/labStore'
 import { solve } from '../shared/solve'
 import { Diagram } from './Diagram'
@@ -32,7 +33,7 @@ export function CoverageLab() {
   useSnapShortcut(s.togglePhase)
 
   const selected = result.ok ? result.snap.defense.find((d) => d.id === s.selectedId) : undefined
-  const movedCount = Object.keys(s.overrides).length
+  const moved = result.ok ? result.snap.defense.filter((d) => d.moved) : []
   const title = `${front.name} · ${coverage.name} vs ${formation.name}`
 
   return (
@@ -51,6 +52,7 @@ export function CoverageLab() {
           onChange={s.setCoverage}
           options={COVERAGES.map((c) => ({ value: c.id, label: c.name.replace('Cover ', 'C'), disabled: !c.available, hint: c.summary }))}
           note={coverage.summary}
+          noteLines={2}
         />
         <OptionGroup
           label="Formación ofensiva"
@@ -63,32 +65,33 @@ export function CoverageLab() {
       </aside>
 
       <section className="min-w-0" aria-label="Diagrama">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-2xl font-bold leading-tight sm:text-3xl">{title}</h2>
-            {result.ok && (
-              <p className="text-sm text-muted">
+        {/* Alto fijo: el campo no se mueve al cambiar de situación ni al mover a un defensor. */}
+        <FieldHeading
+          title={title}
+          detail={
+            result.ok && (
+              <>
                 Strength: <span className="text-text">{result.snap.strength === 'R' ? 'derecha' : 'izquierda'}</span> ·{' '}
                 {result.snap.strengthReason}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={s.resetOverrides}
-              disabled={movedCount === 0}
-              title="Regresa a los defensores movidos a su alineación de regla"
-              className="min-h-11 rounded-lg border border-line bg-panel px-4 font-display text-lg font-bold transition-colors hover:border-muted active:bg-line disabled:border-transparent disabled:bg-transparent disabled:text-muted/70"
-            >
-              Reset{movedCount > 0 && ` (${movedCount})`}
-            </button>
-            <SnapToggle phase={s.phase} onChange={s.setPhase} shortcut />
-          </div>
+              </>
+            )
+          }
+        />
+        <div className="mb-3 flex items-center gap-2">
+          <SnapToggle phase={s.phase} onChange={s.setPhase} shortcut />
+          <button
+            type="button"
+            onClick={s.resetOverrides}
+            disabled={moved.length === 0}
+            title="Regresa a los defensores movidos a su alineación de regla"
+            className="min-h-11 rounded-lg border border-line bg-panel px-4 font-display text-lg font-bold transition-colors hover:border-muted active:bg-line disabled:border-transparent disabled:bg-transparent disabled:text-muted/70"
+          >
+            Reset
+          </button>
         </div>
 
         {result.ok ? (
-          <div className="overflow-hidden rounded-lg border border-line">
+          <div className="relative overflow-hidden rounded-lg border border-line">
             <Diagram
               snap={result.snap}
               phase={s.phase}
@@ -97,6 +100,17 @@ export function CoverageLab() {
               onMove={s.moveDefender}
               label={`${title}, ${s.phase === 'pre' ? 'pre-snap' : 'post-snap'}`}
             />
+            {/* Esquina del backfield: ahí no se para nadie. */}
+            <p
+              role="status"
+              className={
+                moved.length
+                  ? 'pointer-events-none absolute bottom-2 left-2 max-w-[90%] rounded-md bg-ink/90 px-3 py-1 font-display text-base font-semibold text-accent'
+                  : 'sr-only'
+              }
+            >
+              {moved.length > 0 && `Movido a mano: ${moved.map((d) => defenderShort(d.id, d.pos)).join(', ')}`}
+            </p>
           </div>
         ) : (
           <div role="alert" className="grid min-h-64 place-items-center rounded-lg border border-line bg-panel p-6 text-center">
@@ -123,7 +137,7 @@ export function CoverageLab() {
               </>
             ) : (
               <span className="text-muted">
-                Toca un defensor para ver su responsabilidad. En pre-snap también puedes arrastrarlo: su rol no cambia.
+                Toca un defensor para ver su responsabilidad. En pre-snap también puedes arrastrarlo: su responsabilidad no cambia.
               </span>
             )}
           </p>
