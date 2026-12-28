@@ -155,7 +155,7 @@ describe('alignDefense: todas las combinaciones', () => {
               }
             }
             // Post-snap: lo que se dibuja (el drop si juega zona, su lugar si no) tampoco se encima.
-            const drawn = s.defense.map((d) => (d.kind === 'zone' ? d.post : d.pre))
+            const drawn = s.defense.map((d) => d.spot)
             for (let i = 0; i < drawn.length; i++) {
               for (let j = i + 1; j < drawn.length; j++) {
                 const dist = Math.hypot(drawn[i].x - drawn[j].x, drawn[i].y - drawn[j].y)
@@ -364,31 +364,6 @@ describe('alineación', () => {
       { x: 20.5, y: 5 },
     ])
     expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(2.1)
-  })
-})
-
-describe('overrides (arrastrar defensores)', () => {
-  it('mueve la alineación pre-snap sin cambiar el rol', () => {
-    const base = snap('4-3-4', 'cover-3')
-    const moved = alignDefense(front('4-3-4'), 'cover-3', ASSIGNMENTS['4-3-4']['cover-3'], shotgun2x2, 'M', {
-      SS: { x: 30, y: 10 },
-    })
-    const a = base.defense.find((d) => d.id === 'SS')!
-    const b = moved.defense.find((d) => d.id === 'SS')!
-    expect(b.pre).toEqual({ x: 30, y: 10 })
-    expect(b.auto).toEqual(a.pre)
-    expect(b.moved).toBe(true)
-    expect(b.roleLabel).toBe(a.roleLabel)
-    expect(b.post).toEqual(a.post)
-    expect(moved.defense.filter((d) => d.moved).map((d) => d.id)).toEqual(['SS'])
-  })
-
-  it('un rusher movido rushea desde su nueva posición', () => {
-    const moved = alignDefense(front('4-3-4'), 'cover-3', ASSIGNMENTS['4-3-4']['cover-3'], shotgun2x2, 'M', {
-      DE_S: { x: 40, y: 3 },
-    })
-    const de = moved.defense.find((d) => d.id === 'DE_S')!
-    expect(Math.hypot(de.post.x - 40, de.post.y - 3)).toBeCloseTo(3, 5)
   })
 })
 

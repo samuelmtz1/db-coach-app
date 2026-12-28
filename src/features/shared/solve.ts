@@ -1,24 +1,28 @@
 import { alignAgainst, alignDefense, MissingAssignmentError } from '../../engine/align'
-import type { DefenseSnapshot, Overrides, ResolvedOffense } from '../../engine/types'
+import type { DefenseSnapshot, Moves, ResolvedOffense } from '../../engine/types'
 import { ASSIGNMENTS } from '../../data/assignments'
 import { COVERAGES } from '../../data/coverages'
-import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
-import type { Situation } from './situation'
+import { formationOf, type Situation } from './situation'
 
 export type SolveResult = { ok: true; snap: DefenseSnapshot } | { ok: false; message: string }
 
 /** Une los datos con el motor. Si la combinación no está cargada, regresa el aviso para la UI. */
-export function solve(s: Situation, overrides: Overrides = {}): SolveResult {
-  const formation = FORMATIONS.find((f) => f.id === s.formationId)!
+export function solve(s: Situation, moves: Moves = {}): SolveResult {
   return guarded(s.frontId, s.coverageId, (front, coverageId) =>
-    alignDefense(front, coverageId, ASSIGNMENTS[front.id]?.[coverageId], formation, s.hash, overrides),
+    alignDefense(front, coverageId, ASSIGNMENTS[front.id]?.[coverageId], formationOf(s), s.hash, moves),
   )
 }
 
 /** Defensa contra una ofensiva ya colocada (whiteboard). */
-export function solveAgainst(frontId: string, coverageId: string, offense: ResolvedOffense[], ball: number): SolveResult {
-  return guarded(frontId, coverageId, (front, cid) => alignAgainst(front, cid, ASSIGNMENTS[front.id]?.[cid], offense, ball))
+export function solveAgainst(
+  frontId: string,
+  coverageId: string,
+  offense: ResolvedOffense[],
+  ball: number,
+  moves: Moves = {},
+): SolveResult {
+  return guarded(frontId, coverageId, (front, cid) => alignAgainst(front, cid, ASSIGNMENTS[front.id]?.[cid], offense, ball, moves))
 }
 
 function guarded(

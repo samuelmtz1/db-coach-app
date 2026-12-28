@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Legend } from '../../components/field/Legend'
 import { OptionGroup } from '../../components/ui/OptionGroup'
 import { SnapToggle } from '../../components/ui/SnapToggle'
+import { barButton, panelButton } from '../../components/ui/buttons'
 import { useMediaQuery } from '../../components/ui/useMediaQuery'
 import { resolveBoardOffense, routeOffsets } from '../../engine/board'
 import { ballX } from '../../engine/geometry'
@@ -10,8 +11,9 @@ import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import { ROUTES } from '../../data/routes'
-import { useBoardStore, type PenColor, type Tool } from '../../store/boardStore'
-import { HASH_OPTIONS } from '../coverage-lab/CoverageLab'
+import { boardMoves, boardPhase, useBoardStore, type PenColor, type Tool } from '../../store/boardStore'
+import { HASH_OPTIONS } from '../shared/options'
+import { SideOption } from '../shared/SideOption'
 import { solveAgainst } from '../shared/solve'
 import { BoardCanvas, PEN_COLORS } from './BoardCanvas'
 
@@ -23,12 +25,6 @@ const TOOLS: { value: Tool; label: string; hint: string }[] = [
 ]
 
 const COLOR_NAMES: Record<PenColor, string> = { white: 'Blanco', yellow: 'Amarillo', red: 'Rojo' }
-
-const toolbarButton =
-  'min-h-11 rounded-lg border border-line bg-panel px-4 font-display text-lg font-bold transition-colors hover:border-muted active:bg-line disabled:border-transparent disabled:bg-transparent disabled:text-muted/70'
-
-const panelButton =
-  'min-h-11 rounded-md border border-line bg-panel-2 px-2 font-display text-base font-semibold transition-colors hover:border-muted active:bg-line disabled:border-transparent disabled:bg-transparent disabled:text-muted/70'
 
 export function Whiteboard() {
   const doc = useBoardStore((s) => s.doc)
@@ -42,8 +38,11 @@ export function Whiteboard() {
 
   const ball = ballX(doc.hash)
   const offense = resolveBoardOffense(doc.players, ball)
-  const result = ui.showDefense ? solveAgainst(ui.frontId, ui.coverageId, offense, ball) : null
+  const result = ui.showDefense ? solveAgainst(ui.frontId, ui.coverageId, offense, ball, boardMoves(doc, ui)) : null
   const snap = result?.ok ? result.snap : null
+
+  const moves = boardMoves(doc, ui)
+  const hasMoves = Object.keys(moves.pre).length + Object.keys(moves.post).length > 0
 
   const selected = doc.players.find((p) => p.id === selectedId && !p.lineman)
   const selectedRoute = selected ? doc.routes[selected.id] : undefined
@@ -170,20 +169,29 @@ export function Whiteboard() {
           </div>
         </fieldset>
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={store.undo} disabled={!canUndo} className={toolbarButton} title="⌘Z / Ctrl+Z">
+          <button type="button" onClick={store.undo} disabled={!canUndo} className={barButton} title="⌘Z / Ctrl+Z">
             Deshacer
           </button>
-          <button type="button" onClick={store.redo} disabled={!canRedo} className={toolbarButton} title="⇧⌘Z / Ctrl+Y">
+          <button type="button" onClick={store.redo} disabled={!canRedo} className={barButton} title="⇧⌘Z / Ctrl+Y">
             Rehacer
           </button>
           <button
             type="button"
             onClick={store.clearDrawings}
             disabled={!hasDrawings}
-            className={toolbarButton}
+            className={barButton}
             title="Borra rutas, motion y dibujos a mano. Se puede deshacer."
           >
             Borrar dibujos
+          </button>
+          <button
+            type="button"
+            onClick={store.resetMoves}
+            disabled={!hasMoves}
+            className={barButton}
+            title="Regresa a los defensores a su lugar, y a la ofensiva a donde estaba antes del snap. Se puede deshacer."
+          >
+            Regresar defensa
           </button>
         </div>
       </div>
@@ -214,7 +222,7 @@ export function Whiteboard() {
       <div className="overflow-hidden rounded-lg border border-line">
         <BoardCanvas
           defense={snap}
-          phase={ui.phase}
+          phase={boardPhase(ui)}
           label={`Whiteboard: ${formation?.name ?? 'formación'}${snap ? ` contra ${front.name} ${coverage.name}` : ''}`}
         />
       </div>
@@ -277,10 +285,15 @@ export function Whiteboard() {
           <OptionGroup
             label="Plantilla de formación"
             value={doc.formationId}
-            onChange={store.loadFormation}
+            onChange={(id) => store.loadFormation(id, doc.flipped)}
             columns={2}
             options={FORMATIONS.map((f) => ({ value: f.id, label: f.name, disabled: !f.available }))}
-            note="Elegir una plantilla reacomoda a la ofensiva y borra rutas y motion."
+            note="Elegir una plantilla reacomoda a los dos equipos y borra rutas y motion."
+          />
+          <SideOption
+            formationId={doc.formationId}
+            flipped={doc.flipped}
+            onChange={(flipped) => store.loadFormation(doc.formationId, flipped || undefined)}
           />
           <OptionGroup<Hash>
             label="Balón en"
@@ -339,7 +352,7 @@ export function Whiteboard() {
             ? 'Lápiz: dibuja con el dedo. La línea sólida o punteada y el color aplican al siguiente trazo.'
             : ui.tool === 'erase'
               ? 'Borrador: pasa el dedo sobre un trazo, una ruta o un círculo de pre-snap.'
-              : 'Toca a un receptor o a un back para darle una ruta del menú. Arrástralo para moverlo: la defensa se ajusta sola.'}
+              : 'Arrastra a cualquier jugador, antes o después del snap. Antes del snap, la defensa se ajusta sola. Toca a un receptor o a un back para darle una ruta.'}
       </p>
       {ui.showDefense && <Legend />}
     </div>

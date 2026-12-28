@@ -12,9 +12,18 @@
   --color-panel: #161b22;
   --color-panel-2: #1f2630;
   --color-line: #2d3540;
+  --color-line-strong: #6e7a8a;
   --color-text: #e6edf3;
   --color-muted: #9ba6b4;
   --color-accent: #ffd23f;
+  --color-success: #56d364;
+  --color-danger: #ff7b72;
+  --color-warning: #f0a04b;
+  /* Tamaños para leer desde el fondo del salón: Presentar y Quiz. */
+  --text-tv-control: 1.25rem;
+  --text-tv-option: 1.75rem;
+  --text-tv-question: 2.5rem;
+  --text-tv-score: 3.5rem;
   --font-display: 'Barlow Condensed', system-ui, sans-serif;
   --font-body: 'Barlow', system-ui, sans-serif;
 }
@@ -41,6 +50,23 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+}
+
+/* Un contorno normal no se dibuja igual en un SVG en todos los navegadores: el foco es un círculo. */
+.focus-ring {
+  visibility: hidden;
+}
+:focus-visible > .focus-ring {
+  visibility: visible;
+}
+/* Presentar: lo más grande que quepa sin tapar el título (2.5rem) ni la barra (4rem). */
+.field-fit {
+  width: min(100%, calc((100dvh - 6.75rem) * 56.33 / 34));
+}
+
+/* Quiz: lo más grande que quepa entre la pregunta y las respuestas. */
+.quiz-fit {
+  width: min(100%, calc(100cqh * 56.33 / 34));
 }
 
 /* Transición pre-snap → post-snap: muestra el recorrido del defensor a su zona. */

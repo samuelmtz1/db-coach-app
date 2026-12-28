@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react'
-import { useLabStore } from '../store/labStore'
+import { useLabStore, usePresentStore } from '../store/fieldStore'
+import { useQuizStore } from '../store/quizStore'
 
 interface Props {
   /** Tab actual: al cambiar de tab se vuelve a intentar. */
@@ -24,9 +25,11 @@ export class ErrorBoundary extends Component<Props, { failedRoute: string | null
     if (failedRoute && failedRoute !== this.props.route) this.setState({ failedRoute: null })
   }
 
-  // Si lo que falló es Coberturas, regresar ahí con la misma situación fallaría otra vez.
+  // Si lo que falló es el campo, abrirlo otra vez con la misma situación volvería a fallar.
   private backToLab = () => {
     if (this.props.route === 'coberturas') useLabStore.getState().resetSituation()
+    if (this.props.route === 'presentar') usePresentStore.getState().resetSituation()
+    if (this.props.route === 'quiz') useQuizStore.getState().finish()
     this.setState({ failedRoute: null })
   }
 

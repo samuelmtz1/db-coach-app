@@ -1,4 +1,5 @@
-import type { Hash } from '../../engine/types'
+import { mirrorFormation } from '../../engine/strength'
+import type { Formation, Hash } from '../../engine/types'
 import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
@@ -10,6 +11,8 @@ export interface Situation {
   coverageId: string
   formationId: string
   hash: Hash
+  /** La formación hacia el otro lado. Si falta, como viene en los datos (receptores o TE a la derecha). */
+  flipped?: boolean
 }
 
 export const INITIAL_SITUATION: Situation = {
@@ -35,5 +38,21 @@ export function sanitizeSituation(saved: unknown): Situation {
     coverageId: known(COVERAGES, s.coverageId, INITIAL_SITUATION.coverageId),
     formationId: known(FORMATIONS, s.formationId, INITIAL_SITUATION.formationId),
     hash: isHash(s.hash) ? s.hash : INITIAL_SITUATION.hash,
+    ...(s.flipped === true ? { flipped: true } : {}),
   }
+}
+
+/** Solo los campos de la situación, para guardarla o copiarla de un lugar a otro. */
+export const pickSituation = ({ frontId, coverageId, formationId, hash, flipped }: Situation): Situation => ({
+  frontId,
+  coverageId,
+  formationId,
+  hash,
+  flipped,
+})
+
+/** La formación que se dibuja, ya hacia su lado. */
+export function formationOf({ formationId, flipped }: Pick<Situation, 'formationId' | 'flipped'>): Formation {
+  const formation = FORMATIONS.find((f) => f.id === formationId) ?? FORMATIONS[0]
+  return flipped && !formation.symmetric ? mirrorFormation(formation) : formation
 }

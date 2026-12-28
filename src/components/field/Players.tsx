@@ -1,165 +1,95 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { FIELD_WIDTH, VIEW_TOP } from '../../engine/geometry'
-import type { Point, ResolvedDefender, ResolvedOffense } from '../../engine/types'
+import type { ReactNode } from 'react'
+import { isShown } from '../../engine/conceal'
+import type { HiddenDefender, Point, ResolvedDefender } from '../../engine/types'
 import { FIELD_COLORS, colorFor } from '../../data/theme'
 import { position } from '../../data/positions'
 import { sy } from './Field'
-import { dragThreshold, toField } from './pointer'
 
 const R = 1.05
 
-export function OffensePlayer({ player }: { player: ResolvedOffense }) {
-  const r = player.lineman ? 0.85 : 1
-  return (
-    <g transform={`translate(${player.pos.x} ${sy(player.pos.y)})`} aria-hidden="true">
-      <circle r={r} fill={FIELD_COLORS.offense} stroke="#1b1f24" strokeWidth={0.12} />
-      {player.label && (
-        <text
-          fontSize={player.label.length > 1 ? 0.8 : 0.95}
-          fontWeight={700}
-          fill={FIELD_COLORS.offenseText}
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          {player.label}
-        </text>
-      )}
-    </g>
-  )
-}
-
-export function Ball({ at }: { at: Point }) {
-  return <ellipse cx={at.x} cy={sy(at.y) - 0.1} rx={0.32} ry={0.5} fill="#8a4b22" stroke="#f4f4f0" strokeWidth={0.06} aria-hidden="true" />
-}
-
-/** Mantiene al defensor dentro del campo y de su lado de la LOS. */
-function clampDefense(p: Point): Point {
-  return {
-    x: Math.min(FIELD_WIDTH - 1, Math.max(1, p.x)),
-    y: Math.min(VIEW_TOP - 1, Math.max(1, p.y)),
-  }
-}
-
-interface DefenderProps {
-  d: ResolvedDefender
+interface MarkProps {
+  id: string
   at: Point
-  selected: boolean
-  /** Comparar: no cambia respecto al otro campo, se ve atenuado. */
+  /** Nombre para el lector de pantalla. Sin él, el jugador es solo dibujo y no se puede tocar. */
+  label?: string
+  selected?: boolean
   dimmed?: boolean
-  /** Comparar: cambia respecto al otro campo, lleva un halo blanco. */
+  /** Halo blanco: cambia respecto al otro campo (Comparar). */
   marked?: boolean
-  onSelect: (id: string) => void
-  /** Si existe, el defensor se puede arrastrar con el dedo o el mouse, y mover con las flechas. */
-  onMove?: (id: string, to: Point) => void
+  draggable?: boolean
+  dragging?: boolean
+  children: ReactNode
 }
 
-export function Defender({ d, at, selected, dimmed = false, marked = false, onSelect, onMove }: DefenderProps) {
-  const pos = position(d.pos)
-  const ref = useRef<SVGGElement>(null)
-  const drag = useRef<{ id: number; cx: number; cy: number; off: Point; moved: boolean } | null>(null)
-  const lastPointerUp = useRef(0)
-  const [dragging, setDragging] = useState(false)
-
-  // iOS Safari no respeta touch-action en elementos SVG: sin esto, arrastrar también movería la página.
-  useEffect(() => {
-    const el = ref.current
-    if (!el || !onMove) return
-    const stop = (e: TouchEvent) => e.preventDefault()
-    el.addEventListener('touchstart', stop, { passive: false })
-    return () => el.removeEventListener('touchstart', stop)
-  }, [onMove])
-
-  const onPointerDown = (e: PointerEvent<SVGGElement>) => {
-    if (!onMove || e.button !== 0 || !e.isPrimary) return
-    const p = toField(ref.current?.ownerSVGElement, e.clientX, e.clientY)
-    if (!p) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { id: e.pointerId, cx: e.clientX, cy: e.clientY, off: { x: at.x - p.x, y: at.y - p.y }, moved: false }
-  }
-
-  const onPointerMove = (e: PointerEvent<SVGGElement>) => {
-    const g = drag.current
-    if (!g || g.id !== e.pointerId || !onMove) return
-    if (!g.moved && Math.hypot(e.clientX - g.cx, e.clientY - g.cy) < dragThreshold(e.pointerType)) return
-    const p = toField(ref.current?.ownerSVGElement, e.clientX, e.clientY)
-    if (!p) return
-    if (!g.moved) {
-      g.moved = true
-      setDragging(true)
-    }
-    onMove(d.id, clampDefense({ x: p.x + g.off.x, y: p.y + g.off.y }))
-  }
-
-  const onPointerEnd = (e: PointerEvent<SVGGElement>) => {
-    const g = drag.current
-    if (!g || g.id !== e.pointerId) return
-    drag.current = null
-    setDragging(false)
-    lastPointerUp.current = performance.now()
-    // Un toque sin arrastre selecciona, igual que un click.
-    if (!g.moved && e.type === 'pointerup') onSelect(d.id)
-  }
-
-  // El click que sigue a un pointerup ya se resolvió arriba. Un click sin pointer (lector de pantalla) selecciona.
-  const onClick = () => {
-    if (onMove && performance.now() - lastPointerUp.current < 600) return
-    onSelect(d.id)
-  }
-
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      onSelect(d.id)
-      return
-    }
-    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]
-    if (step && onMove) {
-      e.preventDefault()
-      onMove(d.id, clampDefense({ x: at.x + step[0], y: at.y + step[1] }))
-    }
-  }
-
+/** Un jugador en el campo. Los toques los resuelve `useFieldGestures` por su `data-player`. */
+export function PlayerMark({ id, at, label, selected = false, dimmed, marked, draggable, dragging, children }: MarkProps) {
+  const interactive = label !== undefined
   return (
     <g
-      ref={ref}
-      className={['player-move outline-none', onMove && 'draggable', dragging && 'is-dragging'].filter(Boolean).join(' ')}
+      className={['player-move outline-none', draggable && 'draggable', dragging && 'is-dragging'].filter(Boolean).join(' ')}
       style={{ transform: `translate(${at.x}px, ${sy(at.y)}px)`, opacity: dimmed ? 0.35 : undefined }}
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-      aria-label={`${pos.name}${d.hybrid ? ' (híbrido)' : ''}: ${d.roleLabel}${onMove ? '. Flechas para moverlo' : ''}`}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
-      onClick={onClick}
-      onKeyDown={onKey}
+      data-player={id}
+      {...(interactive
+        ? { role: 'button', tabIndex: 0, 'aria-pressed': selected, 'aria-label': `${label}${draggable ? '. Flechas para moverlo' : ''}` }
+        : { 'aria-hidden': true })}
     >
       {/* Área táctil más grande que el círculo visible. */}
       <circle r={2} fill="transparent" />
       {marked && <circle r={R + 0.45} fill="none" stroke={FIELD_COLORS.changed} strokeWidth={0.2} />}
       {selected && <circle r={R + (marked ? 0.9 : 0.6)} fill="none" stroke={FIELD_COLORS.selected} strokeWidth={0.22} />}
-      <DefenderGlyph d={d} />
+      <circle className="focus-ring" r={R + 0.75} fill="none" stroke={FIELD_COLORS.selected} strokeWidth={0.25} />
+      {children}
     </g>
   )
 }
 
-/** El círculo del defensor: anillo del color de su responsabilidad, punteado si es híbrido. */
-export function DefenderGlyph({ d }: { d: ResolvedDefender }) {
+export function OffenseGlyph({ label, lineman }: { label: string; lineman: boolean }) {
+  return (
+    <>
+      <circle r={lineman ? 0.85 : 1} fill={FIELD_COLORS.offense} stroke="#1b1f24" strokeWidth={0.12} />
+      {label && (
+        <text
+          fontSize={label.length > 1 ? 0.8 : 0.95}
+          fontWeight={700}
+          fill={FIELD_COLORS.offenseText}
+          textAnchor="middle"
+          dominantBaseline="central"
+        >
+          {label}
+        </text>
+      )}
+    </>
+  )
+}
+
+/** Nombre de un jugador ofensivo para el lector de pantalla. Los de la línea no llevan letra en el campo. */
+export const offenseName = (p: { id: string; label: string }) => p.label || p.id
+
+export function Ball({ at }: { at: Point }) {
+  return <ellipse cx={at.x} cy={sy(at.y) - 0.1} rx={0.32} ry={0.5} fill="#8a4b22" stroke="#f4f4f0" strokeWidth={0.06} aria-hidden="true" />
+}
+
+/**
+ * El círculo del defensor: anillo del color de su responsabilidad, punteado si es híbrido.
+ * Con la respuesta oculta, todos llevan el mismo anillo neutro.
+ */
+export function DefenderGlyph({ d, tv = false }: { d: ResolvedDefender | HiddenDefender; tv?: boolean }) {
   const pos = position(d.pos)
+  const hybrid = isShown(d) && d.hybrid
+  const [one, two] = tv ? [1.15, 0.95] : [1, 0.85]
   return (
     <>
       <circle
         r={R}
         fill={FIELD_COLORS.defense}
-        stroke={colorFor(d.kind, d.zone?.family)}
+        stroke={isShown(d) ? colorFor(d.kind, d.zone?.family) : FIELD_COLORS.ringHidden}
         strokeWidth={0.3}
-        strokeDasharray={d.hybrid ? '0.42 0.28' : undefined}
+        strokeDasharray={hybrid ? '0.42 0.28' : undefined}
       />
       <text
-        fontSize={pos.short.length > 1 ? 0.85 : 1}
+        fontSize={pos.short.length > 1 ? two : one}
         fontWeight={700}
-        fill={d.hybrid ? FIELD_COLORS.hybridText : '#ffffff'}
+        fill={hybrid ? FIELD_COLORS.hybridText : '#ffffff'}
         textAnchor="middle"
         dominantBaseline="central"
       >

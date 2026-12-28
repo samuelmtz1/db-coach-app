@@ -1,11 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { clampOffense, type BoardPlayer } from '../engine/board'
+import type { BoardPlayer } from '../engine/board'
 import { ballX } from '../engine/geometry'
+import { clampPlayer } from '../engine/moves'
 import { placeOffense } from '../engine/strength'
-import type { Hash, Phase, Point } from '../engine/types'
-import { FORMATIONS } from '../data/formations'
-import { INITIAL_SITUATION, isHash, sanitizeSituation } from '../features/shared/situation'
+import type { Hash, Moves, Overrides, Phase, Point } from '../engine/types'
+import { INITIAL_SITUATION, formationOf, isHash, sanitizeSituation } from '../features/shared/situation'
 import { KEYS, isRecord, savedState, type Cleaned } from '../storage'
 
 export type Tool = 'move' | 'route' | 'pen' | 'erase'
@@ -39,6 +39,12 @@ export interface BoardDoc {
   players: BoardPlayerState[]
   routes: Record<string, BoardRoute>
   strokes: Stroke[]
+  // Desde la v1.4.0. Son opcionales: las versiones anteriores las ignoran y abren lo demás.
+  flipped?: boolean
+  /** Dónde está cada jugador ofensivo después del snap, si lo movieron. */
+  offensePost?: Overrides
+  /** Defensores movidos a mano. Solo valen para el frente y el cover con que se movieron. */
+  defense?: { frontId: string; coverageId: string; pre: Overrides; post: Overrides }
 }
 
 export interface BoardUi {
@@ -56,9 +62,8 @@ const HISTORY_LIMIT = 100
 /** id único para un trazo a mano. */
 export const newStrokeId = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
-function templatePlayers(formationId: string, hash: Hash): BoardPlayerState[] {
-  const formation = FORMATIONS.find((f) => f.id === formationId) ?? FORMATIONS[0]
-  return placeOffense(formation, hash).map((p) => ({
+function templatePlayers(formationId: string, hash: Hash, flipped?: boolean): BoardPlayerState[] {
+  return placeOffense(formationOf({ formationId, flipped }), hash).map((p) => ({
     id: p.id,
     label: p.label,
     pos: p.pos,
@@ -67,8 +72,43 @@ function templatePlayers(formationId: string, hash: Hash): BoardPlayerState[] {
   }))
 }
 
-export function emptyDoc(formationId = INITIAL_SITUATION.formationId, hash: Hash = INITIAL_SITUATION.hash): BoardDoc {
-  return { schemaVersion: 1, formationId, hash, players: templatePlayers(formationId, hash), routes: {}, strokes: [] }
+export function emptyDoc(
+  formationId = INITIAL_SITUATION.formationId,
+  hash: Hash = INITIAL_SITUATION.hash,
+  flipped?: boolean,
+): BoardDoc {
+  return {
+    schemaVersion: 1,
+    formationId,
+    hash,
+    players: templatePlayers(formationId, hash, flipped),
+    routes: {},
+    strokes: [],
+    ...(flipped ? { flipped } : {}),
+  }
+}
+
+/** Sin defensa a la vista no hay snap: se mueve la alineación. */
+export const boardPhase = (ui: BoardUi): Phase => (ui.showDefense ? ui.phase : 'pre')
+
+/** Jugadores movidos que aplican al frente y cover que se están viendo. */
+export function boardMoves(doc: BoardDoc, ui: BoardUi): Required<Moves> {
+  const d = doc.defense?.frontId === ui.frontId && doc.defense.coverageId === ui.coverageId ? doc.defense : undefined
+  return { pre: d?.pre ?? {}, post: { ...d?.post, ...doc.offensePost } }
+}
+
+/** Mueve a un jugador, de cualquier equipo, en el momento que se está viendo. */
+export function moveOnBoard(doc: BoardDoc, ui: BoardUi, id: string, to: Point): BoardDoc {
+  const phase = boardPhase(ui)
+  if (doc.players.some((p) => p.id === id)) {
+    const at = clampPlayer('offense', phase, to)
+    if (phase === 'post') return { ...doc, offensePost: { ...doc.offensePost, [id]: at } }
+    return { ...doc, players: doc.players.map((p) => (p.id === id ? { ...p, pos: at } : p)) }
+  }
+  const { frontId, coverageId } = ui
+  const same = doc.defense?.frontId === frontId && doc.defense.coverageId === coverageId
+  const base = same ? doc.defense! : { frontId, coverageId, pre: {}, post: {} }
+  return { ...doc, defense: { ...base, [phase]: { ...base[phase], [id]: clampPlayer('defense', phase, to) } } }
 }
 
 interface BoardState {
@@ -90,7 +130,11 @@ interface BoardState {
   undo: () => void
   redo: () => void
 
-  loadFormation: (formationId: string) => void
+  loadFormation: (formationId: string, flipped?: boolean) => void
+  /** Abre una situación preparada en otro tab, como un paso que se puede deshacer. */
+  openDoc: (doc: BoardDoc, ui: Partial<BoardUi>) => void
+  /** Regresa a los defensores, y a la ofensiva después del snap, a donde los pone la regla. */
+  resetMoves: () => void
   setHash: (hash: Hash) => void
   clearDrawings: () => void
   resetBoard: () => void
@@ -128,7 +172,12 @@ const isRoute = (x: unknown): x is BoardRoute =>
 const isStroke = (x: unknown): x is Stroke =>
   isRecord(x) && typeof x.id === 'string' && isLine(x.points) && typeof x.dashed === 'boolean' && isColor(x.color)
 
-const isBoardDoc = (x: unknown): x is BoardDoc =>
+const isOverrides = (x: unknown): x is Overrides => isRecord(x) && Object.values(x).every(isPoint)
+
+const isDefenseMoves = (x: unknown): x is NonNullable<BoardDoc['defense']> =>
+  isRecord(x) && typeof x.frontId === 'string' && typeof x.coverageId === 'string' && isOverrides(x.pre) && isOverrides(x.post)
+
+export const isBoardDoc = (x: unknown): x is BoardDoc =>
   isRecord(x) &&
   x.schemaVersion === 1 &&
   typeof x.formationId === 'string' &&
@@ -138,7 +187,10 @@ const isBoardDoc = (x: unknown): x is BoardDoc =>
   isRecord(x.routes) &&
   Object.values(x.routes).every(isRoute) &&
   Array.isArray(x.strokes) &&
-  x.strokes.every(isStroke)
+  x.strokes.every(isStroke) &&
+  (x.flipped === undefined || typeof x.flipped === 'boolean') &&
+  (x.offensePost === undefined || isOverrides(x.offensePost)) &&
+  (x.defense === undefined || isDefenseMoves(x.defense))
 
 /** La pizarra se abre completa o no se abre. La configuración se rehace campo por campo. */
 function cleanBoard(saved: unknown): Cleaned<SavedBoard> {
@@ -192,13 +244,16 @@ export const useBoardStore = create<BoardState>()(
             return { past: [...s.past, s.doc], future: s.future.slice(1), doc: next }
           }),
 
-        // Una plantilla nueva reacomoda a la ofensiva y borra rutas y motion. Los dibujos a mano se quedan.
-        loadFormation: (formationId) =>
+        // Una plantilla nueva reacomoda a los dos equipos y borra rutas y motion. Los dibujos a mano se quedan.
+        loadFormation: (formationId, flipped) =>
           set((s) => ({
-            ...push({ ...s.doc, formationId, players: templatePlayers(formationId, s.doc.hash), routes: {} }),
+            ...push({ ...emptyDoc(formationId, s.doc.hash, flipped), strokes: s.doc.strokes }),
             selectedId: null,
           })),
-        // Cambiar el hash recorre todo con el balón: se conservan los jugadores movidos, rutas y dibujos.
+        openDoc: (doc, ui) => set((s) => ({ ...push(doc), ui: { ...s.ui, ...ui }, selectedId: null })),
+        resetMoves: () => set((s) => push({ ...s.doc, defense: undefined, offensePost: undefined })),
+        // Cambiar el hash recorre todo con el balón: se conservan los jugadores ofensivos movidos, rutas y dibujos.
+        // La defensa se vuelve a alinear desde el hash nuevo.
         setHash: (hash) =>
           set((s) => {
             const dx = ballX(hash) - ballX(s.doc.hash)
@@ -206,17 +261,21 @@ export const useBoardStore = create<BoardState>()(
             return push({
               ...s.doc,
               hash,
+              defense: undefined,
+              offensePost:
+                s.doc.offensePost &&
+                Object.fromEntries(Object.entries(s.doc.offensePost).map(([id, p]) => [id, clampPlayer('offense', 'post', shift(p))])),
               players: s.doc.players.map((p) => ({
                 ...p,
-                pos: clampOffense(shift(p.pos)),
-                presnap: p.presnap && clampOffense(shift(p.presnap)),
+                pos: clampPlayer('offense', 'pre', shift(p.pos)),
+                presnap: p.presnap && clampPlayer('offense', 'pre', shift(p.presnap)),
               })),
               strokes: s.doc.strokes.map((st) => ({ ...st, points: st.points.map(shift) })),
             })
           }),
         clearDrawings: () =>
           set((s) => push({ ...s.doc, routes: {}, strokes: [], players: s.doc.players.map((p) => ({ ...p, presnap: undefined })) })),
-        resetBoard: () => set((s) => ({ ...push(emptyDoc(s.doc.formationId, s.doc.hash)), selectedId: null })),
+        resetBoard: () => set((s) => ({ ...push(emptyDoc(s.doc.formationId, s.doc.hash, s.doc.flipped)), selectedId: null })),
       }
     },
     {

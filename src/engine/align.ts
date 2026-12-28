@@ -1,4 +1,6 @@
 import { OL_SPACING, ballX as hashToBallX, clampX, hashX, resolveSide, sign, techDx } from './geometry'
+import { resolveBoardOffense } from './board'
+import { leavesWindow } from './moves'
 import { detectStrength, findReceiver, placeOffense, type StrengthResult } from './strength'
 import { resolveZone, zoneLabel } from './zones'
 import type {
@@ -8,7 +10,7 @@ import type {
   Formation,
   Front,
   Hash,
-  Overrides,
+  Moves,
   Point,
   ReceiverRef,
   RelSide,
@@ -166,7 +168,7 @@ export class MissingAssignmentError extends Error {}
 /**
  * Corazón del motor: frente + cover + formación + hash → posiciones pre y post snap,
  * zonas y asignaciones man de los 11 defensores.
- * `overrides` mueve la alineación pre-snap de algunos defensores sin cambiar su rol.
+ * `moves` pone a mano a algunos jugadores, antes o después del snap, sin cambiar su responsabilidad.
  */
 export function alignDefense(
   front: Front,
@@ -174,9 +176,16 @@ export function alignDefense(
   assignments: Record<string, Assignment> | undefined,
   formation: Formation,
   hash: Hash,
-  overrides: Overrides = {},
+  moves: Moves = {},
 ): DefenseSnapshot {
-  return alignAgainst(front, coverageId, assignments, placeOffense(formation, hash), hashToBallX(hash), overrides)
+  const ball = hashToBallX(hash)
+  const placed = placeOffense(formation, hash)
+  const moved = moves.pre ?? {}
+  // Con alguien fuera de su lugar se vuelve a ver quién es back y quién receptor.
+  const offense = placed.some((p) => moved[p.id])
+    ? resolveBoardOffense(placed.map((p) => ({ ...p, pos: moved[p.id] ?? p.pos })), ball)
+    : placed
+  return alignAgainst(front, coverageId, assignments, offense, ball, moves)
 }
 
 /**
@@ -189,7 +198,7 @@ export function alignAgainst(
   assignments: Record<string, Assignment> | undefined,
   offense: ResolvedOffense[],
   ball: number,
-  overrides: Overrides = {},
+  moves: Moves = {},
 ): DefenseSnapshot {
   if (!assignments) {
     throw new MissingAssignmentError(`Sin asignaciones para ${front.name} + ${coverageId}`)
@@ -205,10 +214,15 @@ export function alignAgainst(
   })
   const autos = separate(rows.map((r) => r.aligned.point))
 
+  const after = moves.post ?? {}
+  const qbNow = (qbPlayer && after[qbPlayer.id]) ?? ctx.qb
+
   const defense: ResolvedDefender[] = rows.map(({ fp, a, aligned }, i) => {
     const auto = autos[i]
-    const override = overrides[fp.id]
+    const override = moves.pre?.[fp.id]
     const pre = override ?? auto
+    const spot = after[fp.id]
+    const start = spot ?? pre
     const base = {
       id: fp.id,
       pos: fp.pos,
@@ -216,29 +230,32 @@ export function alignAgainst(
       pre,
       auto,
       moved: Boolean(override),
+      spot: start,
+      movedPost: Boolean(spot),
+      window: false,
       alignLabel: aligned.label,
       hybrid: Boolean(a.hybrid),
     }
-    const rushTo = (gap: number) => toward(pre, ctx.qb, Math.max(0, Math.hypot(pre.x - ctx.qb.x, pre.y - ctx.qb.y) - gap))
+    const blitzTo = toward(start, qbNow, Math.max(0, Math.hypot(start.x - qbNow.x, start.y - qbNow.y) - 1.5))
 
     switch (a.role.kind) {
       case 'zone': {
         const zone = resolveZone(a.role.zone, str.strength, ball, auto.x)
-        return { ...base, kind: 'zone', roleLabel: zoneLabel(a.role.zone), zone, post: zone.drop }
+        return { ...base, kind: 'zone', roleLabel: zoneLabel(a.role.zone), zone, post: zone.drop, spot: spot ?? zone.drop, window: Boolean(spot) && leavesWindow(zone, start) }
       }
       case 'man': {
         const refs = [a.role.target, ...(a.role.fallback ?? [])]
         for (const ref of refs) {
           const target = findReceiver(ref, str, offense)
-          if (target) return { ...base, kind: 'man', roleLabel: `Man ${receiverName(ref, true)}`, manTargetId: target.id, post: pre }
+          if (target) return { ...base, kind: 'man', roleLabel: `Man ${receiverName(ref, true)}`, manTargetId: target.id, post: start }
         }
         // Nadie a quien cubrir en esta formación: se suma a la presión.
-        return { ...base, kind: 'blitz', roleLabel: `Blitz (no hay ${receiverName(a.role.target)})`, post: rushTo(1.5) }
+        return { ...base, kind: 'blitz', roleLabel: `Blitz (no hay ${receiverName(a.role.target)})`, post: blitzTo }
       }
       case 'rush':
-        return { ...base, kind: 'rush', roleLabel: 'Rush', post: toward(pre, ctx.qb, 3) }
+        return { ...base, kind: 'rush', roleLabel: 'Rush', post: toward(start, qbNow, 3) }
       case 'blitz':
-        return { ...base, kind: 'blitz', roleLabel: 'Blitz', post: rushTo(1.5) }
+        return { ...base, kind: 'blitz', roleLabel: 'Blitz', post: blitzTo }
     }
   })
 
@@ -246,7 +263,7 @@ export function alignAgainst(
     ball: { x: ball, y: 0 },
     strength: str.strength,
     strengthReason: str.reason,
-    offense,
+    offense: offense.map((p) => ({ ...p, post: after[p.id] ?? p.pos })),
     defense,
   }
 }

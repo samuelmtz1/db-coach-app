@@ -3,6 +3,8 @@ import { FieldHeading } from '../../components/ui/FieldHeading'
 import { OptionGroup } from '../../components/ui/OptionGroup'
 import { SelectField } from '../../components/ui/SelectField'
 import { SnapToggle } from '../../components/ui/SnapToggle'
+import { barButton, toggleButton } from '../../components/ui/buttons'
+import { useSketch, type SketchLayer } from '../../components/field/useSketch'
 import { useSnapShortcut } from '../../components/ui/useSnapShortcut'
 import { changedIds, diffSnapshots, type DefenderDiff } from '../../engine/diff'
 import type { Phase } from '../../engine/types'
@@ -39,6 +41,7 @@ export function ComparePage() {
   const select = (id: string) => s.select(id === s.selectedId ? null : id)
   const fixed = DIM_ORDER.filter((d) => d !== s.dim)
   const highlight = s.highlight && diff ? changed : undefined
+  const sketch = useSketch([...Object.values(base), s.dim, s.a, s.b].join('|'))
 
   return (
     <div className="grid gap-4">
@@ -82,7 +85,7 @@ export function ComparePage() {
             aria-pressed={s.highlight}
             onClick={() => s.setHighlight(!s.highlight)}
             title="Atenúa a los defensores que no cambian"
-            className={[secondaryButton, s.highlight ? 'border-text' : ''].join(' ')}
+            className={`${barButton} ${s.highlight ? 'border-text' : ''}`}
           >
             Resaltar cambios: {s.highlight ? 'Sí' : 'No'}
           </button>
@@ -91,9 +94,21 @@ export function ComparePage() {
             onClick={s.swap}
             disabled={s.a === s.b}
             title="Intercambia los campos A y B"
-            className={secondaryButton}
+            className={barButton}
           >
             Invertir A ⇄ B
+          </button>
+          <button
+            type="button"
+            aria-pressed={sketch.active}
+            onClick={sketch.toggle}
+            title="Raya sobre los campos. Se borra al cambiar de situación"
+            className={toggleButton}
+          >
+            Lápiz
+          </button>
+          <button type="button" onClick={sketch.clear} disabled={sketch.empty} className={barButton}>
+            Borrar trazos
           </button>
         </div>
       </div>
@@ -110,6 +125,7 @@ export function ComparePage() {
           onSelect={select}
           highlight={highlight}
           situation={sitA}
+          sketch={sketch.layer('A')}
         />
         <Pane
           side="B"
@@ -122,6 +138,7 @@ export function ComparePage() {
           onSelect={select}
           highlight={highlight}
           situation={sitB}
+          sketch={sketch.layer('B')}
         />
       </div>
 
@@ -137,9 +154,6 @@ export function ComparePage() {
     </div>
   )
 }
-
-const secondaryButton =
-  'min-h-11 rounded-lg border border-line bg-panel px-4 font-display text-lg font-bold transition-colors hover:border-muted active:bg-line disabled:border-transparent disabled:bg-transparent disabled:text-muted/70'
 
 function diffHeadline(diff: DefenderDiff[] | null, same: boolean): string {
   if (!diff) return 'Uno de los dos campos no se puede dibujar.'
@@ -164,9 +178,10 @@ interface PaneProps {
   onSelect: (id: string) => void
   highlight?: Set<string>
   situation: Situation
+  sketch: SketchLayer
 }
 
-function Pane({ side, dim, value, onChange, result, phase, selectedId, onSelect, highlight, situation }: PaneProps) {
+function Pane({ side, dim, value, onChange, result, phase, selectedId, onSelect, highlight, situation, sketch }: PaneProps) {
   const label = `Campo ${side}: ${optionLabel('front', situation.frontId)} · ${optionLabel('coverage', situation.coverageId)} vs ${optionLabel('formation', situation.formationId)}, ${HASH_LABELS[situation.hash]}`
   return (
     <section aria-label={`Campo ${side}`} className="min-w-0">
@@ -195,7 +210,9 @@ function Pane({ side, dim, value, onChange, result, phase, selectedId, onSelect,
               phase={phase}
               selectedId={selectedId}
               onSelect={onSelect}
-              highlight={highlight}
+              marked={highlight}
+              dimmed={highlight && new Set(result.snap.defense.filter((d) => !highlight.has(d.id)).map((d) => d.id))}
+              sketch={sketch}
               label={`${label}, ${phase === 'pre' ? 'pre-snap' : 'post-snap'}`}
             />
           </div>

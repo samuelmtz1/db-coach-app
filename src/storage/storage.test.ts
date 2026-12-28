@@ -78,7 +78,7 @@ describe('abre lo que guardó la v1.3.1', () => {
 
   it('Coberturas y Comparar', async () => {
     openWith(v131)
-    expect((await import('../store/labStore')).useLabStore.getState()).toMatchObject(v131['db-coach:lab'].state)
+    expect((await import('../store/fieldStore')).useLabStore.getState()).toMatchObject(v131['db-coach:lab'].state)
     expect((await import('../store/compareStore')).useCompareStore.getState()).toMatchObject(v131['db-coach:compare'].state)
   })
 })
@@ -178,7 +178,7 @@ describe('sin poder guardar', () => {
   })
 })
 
-const lab = async () => (await import('../store/labStore')).useLabStore
+const lab = async () => (await import('../store/fieldStore')).useLabStore
 const compare = async () => (await import('../store/compareStore')).useCompareStore
 
 /** Cerrar y volver a abrir la app con lo que quedó guardado. */
@@ -191,13 +191,10 @@ describe('recordar lo último', () => {
   it('Coberturas abre con la misma situación, en pre-snap, sin elegir a nadie y sin defensores movidos', async () => {
     const data = openWith({})
     const s = (await lab()).getState()
-    s.setFront('3-3-5')
-    s.setCoverage('cover-6')
-    s.setFormation('trips')
-    s.setHash('L')
+    s.setSituation({ frontId: '3-3-5', coverageId: 'cover-6', formationId: 'trips', hash: 'L' })
     s.setPhase('post')
     s.select('FS')
-    s.moveDefender('FS', { x: 20, y: 15 })
+    s.move('FS', { x: 20, y: 15 })
     reopen(data)
     expect((await lab()).getState()).toMatchObject({
       frontId: '3-3-5',
@@ -206,7 +203,7 @@ describe('recordar lo último', () => {
       hash: 'L',
       phase: 'pre',
       selectedId: null,
-      overrides: {},
+      moves: { pre: {}, post: {} },
     })
   })
 
@@ -257,4 +254,113 @@ it('las marcas hechas en la v1.3.0 siguen valiendo, salvo las de los safeties qu
     Object.keys(checks).flatMap((id) => (state(key, id) === 'changed' ? [`${key} ${id}`] : [])),
   )
   expect(changed).toEqual(['4-3-4|cover-2 SS', '4-3-4|cover-2 FS'])
+})
+
+describe('jugadores movidos en Whiteboard', () => {
+  it('se guardan los dos equipos en los dos momentos, y se deshacen', async () => {
+    const data = openWith(v131)
+    const { useBoardStore: store, moveOnBoard, boardMoves } = await import('../store/boardStore')
+    const move = (id: string, to: { x: number; y: number }) => store.getState().commit((d) => moveOnBoard(d, store.getState().ui, id, to))
+    store.getState().setUi({ showDefense: true, phase: 'pre' })
+    move('LT', { x: 20, y: -3 })
+    move('MIKE', { x: 30, y: 6 })
+    store.getState().setUi({ phase: 'post' })
+    move('MIKE', { x: 33, y: 12 })
+    move('X', { x: 8, y: 14 })
+
+    const saved = JSON.parse(data.get(BOARD)!)
+    vi.resetModules()
+    openWith({ [BOARD]: saved })
+    const again = await import('../store/boardStore')
+    const { doc, ui } = again.useBoardStore.getState()
+    expect(doc.players.find((p) => p.id === 'LT')!.pos).toEqual({ x: 20, y: -3 })
+    expect(again.boardMoves(doc, ui)).toEqual({ pre: { MIKE: { x: 30, y: 6 } }, post: { MIKE: { x: 33, y: 12 }, X: { x: 8, y: 14 } } })
+
+    store.getState().undo()
+    expect(boardMoves(store.getState().doc, store.getState().ui).post).toEqual({ MIKE: { x: 33, y: 12 } })
+  })
+
+  it('los defensores movidos solo valen para su frente y su cover', async () => {
+    openWith({})
+    const { useBoardStore: store, moveOnBoard, boardMoves } = await import('../store/boardStore')
+    store.getState().commit((d) => moveOnBoard(d, store.getState().ui, 'FS', { x: 20, y: 9 }))
+    store.getState().setUi({ coverageId: 'cover-2' })
+    expect(boardMoves(store.getState().doc, store.getState().ui).pre).toEqual({})
+  })
+
+  it('un jugador movido a un lugar ilegible: la pizarra se trata como dañada y el original queda aparte', async () => {
+    const saved = clone(v131) as typeof v131 & Record<string, { state: { doc: object } }>
+    Object.assign(saved[BOARD].state.doc, { offensePost: { X: { x: 'a' } } })
+    const data = openWith(saved)
+    await board()
+    expect(data.get(`${BOARD}:original`)).toBe(JSON.stringify(saved[BOARD]))
+  })
+})
+
+describe('Coberturas y Presentar', () => {
+  it('recuerdan el lado de la formación, no los jugadores movidos ni la respuesta oculta', async () => {
+    const data = openWith({})
+    const { useLabStore: lab } = await import('../store/fieldStore')
+    lab.getState().setSituation({ formationId: 'trips', flipped: true })
+    lab.getState().move('Z', { x: 9, y: -1 })
+    lab.getState().toggleAnswer()
+    expect(JSON.parse(data.get('db-coach:lab')!).state).toEqual({
+      frontId: '4-3-4', coverageId: 'cover-3', formationId: 'trips', hash: 'M', flipped: true,
+    })
+  })
+
+  it('cada situación nueva en Presentar vuelve a pre-snap con la respuesta oculta', async () => {
+    openWith({})
+    const { usePresentStore: p } = await import('../store/fieldStore')
+    p.getState().setPhase('post')
+    p.getState().setSituation({ coverageId: 'cover-4' })
+    expect(p.getState()).toMatchObject({ phase: 'pre', hidden: true })
+    p.getState().toggleAnswer()
+    expect(p.getState().hidden).toBe(false)
+  })
+})
+
+describe('Quiz a medias', () => {
+  const quiz = async () => (await import('../store/quizStore')).useQuizStore
+
+  it('al recargar sigue en la misma pregunta, con sus marcas y puntos', async () => {
+    const data = openWith({})
+    const s = (await quiz()).getState()
+    s.setSetup({ covers: ['cover-2', 'cover-6'], teams: true })
+    s.start(5, 42)
+    s.mark({ answer: 'cover-2' })
+    s.point('B')
+    s.next()
+    s.mark('skipped')
+    const before = (await quiz()).getState().run
+    reopen(data)
+    expect((await quiz()).getState().run).toEqual(before)
+    expect(before).toMatchObject({ index: 1, marks: [{ answer: 'cover-2' }, 'skipped', null, null, null], points: ['B', null, null, null, null] })
+  })
+
+  it('deshacer una marca quita también el punto', async () => {
+    openWith({})
+    const q = await quiz()
+    q.getState().start(3, 1)
+    q.getState().mark({ answer: 'cover-0' })
+    q.getState().point('A')
+    q.getState().undo()
+    expect(q.getState().run).toMatchObject({ marks: [null, null, null], points: [null, null, null] })
+  })
+
+  it('uno empezado en otra versión no sigue, pero la configuración se conserva', async () => {
+    const data = openWith({})
+    const s = (await quiz()).getState()
+    s.setSetup({ count: 20 })
+    s.start(20, 42)
+    const saved = JSON.parse(data.get('db-coach:quiz')!)
+    saved.state.run.version = '1.3.9'
+    saved.state.setup.covers.push('cover-9')
+    vi.resetModules()
+    openWith({ 'db-coach:quiz': saved })
+    const again = (await quiz()).getState()
+    expect(again.run).toBeNull()
+    expect(again.setup.count).toBe(20)
+    expect(again.setup.covers).not.toContain('cover-9')
+  })
 })

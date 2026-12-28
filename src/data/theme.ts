@@ -26,6 +26,8 @@ export const FIELD_COLORS = {
   offense: '#f5f5f2',
   offenseText: '#14171b',
   selected: '#ffd23f',
+  /** Anillo de todos los defensores con la respuesta oculta. */
+  ringHidden: '#e6edf3',
   /** Halo del defensor que cambia en el tab Comparar. */
   changed: '#ffffff',
   /** Letra del híbrido (LB en rol de DB). El borde del círculo va punteado en el color de su responsabilidad. */

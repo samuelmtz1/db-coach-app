@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { FULL_VIEW, type FieldView } from '../../engine/focus'
 import {
+  FIELD_MARGIN as MARGIN,
   FIELD_WIDTH,
   HASH_FROM_SIDELINE,
   LOS_YARD_LINE,
@@ -8,8 +10,6 @@ import {
   VIEW_TOP,
 } from '../../engine/geometry'
 import { FIELD_COLORS } from '../../data/theme'
-
-const MARGIN = 1.5
 
 /** Convierte y del motor (positivo = hacia la defensa) a y de SVG (positivo = abajo). */
 export const sy = (y: number) => -y
@@ -22,10 +22,12 @@ function yardNumber(y: number): number {
 interface Props {
   children: ReactNode
   label: string
+  /** Parte del campo que se ve. El recuadro en pantalla no cambia de tamaño. */
+  view?: FieldView
 }
 
 /** Campo vertical estilo transmisión: ofensiva abajo, defensa arriba. */
-export function Field({ children, label }: Props) {
+export function Field({ children, label, view = FULL_VIEW }: Props) {
   const height = VIEW_TOP - VIEW_BOTTOM
   const stripes: number[] = []
   for (let y = VIEW_BOTTOM - ((VIEW_BOTTOM % 5) + 5) % 5; y < VIEW_TOP; y += 5) stripes.push(y)
@@ -36,8 +38,8 @@ export function Field({ children, label }: Props) {
 
   return (
     <svg
-      viewBox={`${-MARGIN} ${-VIEW_TOP} ${FIELD_WIDTH + MARGIN * 2} ${height}`}
-      role="img"
+      viewBox={`${view.x} ${sy(view.top)} ${view.w} ${view.h}`}
+      role="group"
       aria-label={label}
       className="block h-auto w-full select-none"
       style={{ fontFamily: 'var(--font-display)' }}

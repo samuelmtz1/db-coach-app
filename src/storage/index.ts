@@ -11,6 +11,8 @@ export const KEYS = {
   compare: 'db-coach:compare',
   whiteboard: 'db-coach:whiteboard',
   verify: 'db-coach:verify',
+  present: 'db-coach:present',
+  quiz: 'db-coach:quiz',
 } as const
 
 /** Versión del sobre de Zustand. No se sube: las versiones ya publicadas descartarían lo guardado. */
