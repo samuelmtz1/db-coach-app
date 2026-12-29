@@ -25,13 +25,15 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 - **v1.3.0 publicada** (2026-11-10): tab Whiteboard. Rama `release/1.3.0`, merge en `main` y tag `v1.3.0`.
 - **v1.3.1 publicada** (2026-12-28): correcciones. Rama `release/1.3.1`, merge en `main` y tag `v1.3.1`.
 - **v1.4.0 aprobada** (2026-12-28): mover a cualquier jugador, Presentar, Quiz, sin internet y respaldo. Guardada en `release/1.4.0`; se publica dentro de la v1.4.1.
-- **v1.4.1** (2026-12-28): la v1.4.0 más el icono que eligió Samuel (letras "DB" amarillas, `public/icono-*.png`). Rama `release/1.4.1`.
+- **v1.4.1 publicada** (2026-12-28): la v1.4.0 más el icono que eligió Samuel (letras "DB" amarillas, `public/icono-*.png`). Rama `release/1.4.1`, merge en `main` y tag `v1.4.1`.
+- **v1.5.0 construida, sin publicar** (2026-12-28): Cover 1, variantes de Cover 3, 9 ajustes, ficha del DB y 3 formaciones. Rama `release/1.5.0`, en pausa para la prueba de Samuel.
 - **Plan de 6 versiones (decisión de Samuel, 2026-12-27):** cada una se construye completa, con una pausa para que la pruebe. Cada versión y cada ronda de correcciones vive en su propia rama; ninguna se borra ni se reescribe. No se publica en un día de sesión.
 - **Ramas (decisión de Samuel, 2026-11-10):** cada versión tiene su rama `release/X.Y.Z` y se hace merge a `main` cuando termina de construirse; la siguiente versión sale de `main`.
 - **Pendiente de Samuel:**
   - Instalar la v1.4.1 en el iPad y probarla sin internet.
   - Los ajustes de seguridad de GitHub (guía en su Mac, fuera del repo).
-  - Revisar las 30 combinaciones en el modo Verificar (pospuesto por él el 2026-11-10), incluida la Cover 3 de v1.0.0.
+  - Probar la v1.5.0 y decir si se publica.
+  - Revisar en Verificar los 8 covers de 4-3-4 y los 9 ajustes. El resto de las 48 combinaciones puede esperar.
   - Su documento o PDF con frentes y covers, si lo consigue. No bloquea nada: entra como parches 1.1.x.
 
 ## Roadmap (SemVer, una versión menor por milestone)
@@ -45,7 +47,7 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 | v1.3.1 | Correcciones: Cover 2 y Cover 0, nombres legibles, campo fijo, recordar lo último, rutas en el panel, filtros en Verificar | ✅ |
 | v1.4.0 | Mover a cualquier jugador, Presentar, ocultar respuesta, Quiz, sin internet, respaldo | ✅ |
 | v1.4.1 | Icono de la app | ✅ |
-| v1.5.0 | Cover 1, variantes de Cover 3, ajustes a Trips y Bunch, ficha del DB | |
+| v1.5.0 | Cover 1, variantes de Cover 3, ajustes a Trips y Bunch, ficha del DB, Ace, Trips con TE y Stack | Construida |
 | v1.6.0 | Biblioteca de jugadas, plan de sesión, imagen para compartir | |
 | v1.7.0 | Disfraz y rotación, quién cubre cada ruta, quarters con pattern match | |
 | v2.0.0 | Animación snap → rutas → drops. Cambiar el correo de los commits al noreply (decisión de Samuel, 2026-12-28) | |
@@ -101,6 +103,13 @@ Las correcciones de Samuel desde Verificar salen como `release/X.Y.Z` propias.
 - **Versión nueva:** se activa al cerrar y abrir. Sin botón de actualizar, y sin aviso en Presentar ni Quiz.
 - **Respaldo:** Agregar conserva las marcas de este iPad si chocan y no toca la Pizarra; Reemplazar pregunta antes.
 
+**v1.5.0, decisiones (2026-12-28; las marcadas con * las tomó Claude y faltan de confirmar):**
+- **Cover 3 a secas ya no existe en los datos:** son `cover-3-sky`, `cover-3-buzz` y `cover-3-cloud`. Lo guardado con `cover-3` se lee como Buzz en 4-2-5 y 3-3-5, y como Sky en los demás.
+- **Ajuste:** abre en Base*, y el de Trips vale también para 3x1, Trips con TE y Empty*. Se recuerda; si la formación no tiene ajuste se ve en Base y dice por qué. Tabla en `docs/CONTENT-GUIDE.md`.
+- **Cover 1*:** CBs por fuera; en 5-3-3 rushean 5 y nadie queda en el hole.
+- **Ficha:** se abre al tocar, nunca al arrastrar ni con la respuesta oculta. En Coberturas toma el lugar del panel; en vertical va bajo el campo.
+- **Quiz:** Cover 1, Buzz y Cloud empiezan apagados; se pregunta "Cover 3" y la variante es opcional.
+
 **Fuera de alcance por ahora:** shifts, substituciones (Samuel los simula con líneas punteadas), Tampa 2, login/nube, analítica, datos de jugadores y rediseño para teléfono.
 
 ## Stack y comandos
@@ -133,10 +142,10 @@ src/
   features/backup/      backup.ts (exportar, revisar, aplicar), BackupDialog.tsx, saveFile.ts
   features/compare/     ComparePage.tsx (situación, dos campos, lista Qué cambia), compare.ts (dimensiones y opciones)
   features/whiteboard/  Whiteboard.tsx (herramientas, configuración, menú de rutas), BoardCanvas.tsx (campo, arrastre, lápiz, borrador)
-  features/shared/      situation.ts (única definición de situación) y solve.ts: situación → alignDefense → SolveResult (con aviso si falta la combinación)
+  features/shared/      situation.ts (única definición de situación) y solve.ts: situación → alignDefense → SolveResult (con aviso si falta la combinación); CoverOptions, AdjustOption y DbCard (cover, ajuste y ficha, iguales en todos los tabs)
   features/verify/      VerifyMode.tsx (matriz, diagrama, lista), checklist.ts (+ test): tabla, progreso, resumen
   components/field/     Field.tsx (campo SVG), Players.tsx, Overlays.tsx (zonas, flechas, man), DefenseLayer.tsx (la defensa, igual en todos los campos), useFieldGestures.ts (tocar, arrastrar, dibujar, teclado), useSketch.ts y Strokes.tsx (lápiz temporal), Legend.tsx
-  components/ui/        buttons.ts (clases de botones), Dialog.tsx y ConfirmDialog.tsx, CheckGroup.tsx (elegir varios), OptionGroup.tsx (botones tipo radio, 44px mínimo), SelectField.tsx, SnapToggle.tsx, FieldHeading.tsx (título de alto fijo), useSnapShortcut.ts, useMediaQuery.ts
+  components/ui/        buttons.ts (clases de botones), Dialog.tsx y ConfirmDialog.tsx, CheckGroup.tsx (elegir varios), OptionGroup.tsx (botones tipo radio, 44px mínimo), SegmentedSwitch.tsx (parte de un panel), SelectField.tsx, SnapToggle.tsx, FieldHeading.tsx (título de alto fijo), useSnapShortcut.ts, useMediaQuery.ts
   engine/               lógica pura, sin React
     types.ts            todos los tipos (AlignRule, Role, Assignment, DefenseSnapshot...)
     geometry.ts         medidas del campo, hashes NFHS, OL_SPACING, técnicas
@@ -148,11 +157,14 @@ src/
     quiz.ts             buildQuestions: preguntas con semilla (+ test)
     diff.ts             diffSnapshots: qué cambia entre dos defensas (+ test)
     board.ts            whiteboard: resolveBoardOffense (quién es back), routeOffsets, borrador (+ test)
+    adjust.ts           classifyShape (Trips, Bunch, Empty) y applyAdjustment (+ test)
     align.ts            alignDefense() / alignAgainst(): el corazón del motor (alineación, separate(), overrides, man con fallback)
-    align.test.ts       tests: 30 combinaciones × 6 formaciones × 3 hashes
+    align.test.ts       tests: 48 combinaciones × 9 formaciones × 3 hashes
   data/                 contenido de football (lo que más se edita)
     fronts/             un archivo por frente + index.ts (los no listos van con available:false)
-    coverages/index.ts  catálogo de covers
+    coverages/index.ts  catálogo de covers, familias y variantes
+    adjustments/        los 9 ajustes a Trips y Bunch, por responsabilidad
+    cards.ts            fichas del DB por tipo de responsabilidad (+ test)
     formations/         un archivo por formación + index.ts
     assignments/        un archivo por frente: cover → jugador → { role, align?, hybrid? }; index.ts arma la matriz
     quiz.ts             tipos de pregunta y cuándo dos covers se ven iguales
@@ -164,9 +176,9 @@ src/
   store/fieldStore.ts   Zustand + persist: Coberturas ('db-coach:lab') y Presentar ('db-coach:present'); solo se guarda la situación
   store/quizStore.ts    Zustand + persist ('db-coach:quiz'): configuración y Quiz a medias
   store/compareStore.ts Zustand + persist ('db-coach:compare'): qué cambia, situación base, A, B, fase, seleccionado
-  store/boardStore.ts   Zustand + persist (localStorage 'db-coach:whiteboard', v1): pizarra, historial deshacer/rehacer, herramientas
-  store/verifyStore.ts  Zustand + persist (localStorage 'db-coach:verify', v1): marcas y notas de Verificar; los filtros no se guardan
-e2e/                    pruebas en Chrome con servidor propio (fixtures.ts): campo, quiz, respaldo, sin internet, accesibilidad
+  store/boardStore.ts   Zustand + persist (localStorage 'db-coach:whiteboard:v2'): pizarra, historial deshacer/rehacer, herramientas
+  store/verifyStore.ts  Zustand + persist (localStorage 'db-coach:verify:v2'): marcas y notas de Verificar; los filtros no se guardan
+e2e/                    pruebas en Chrome con servidor propio (fixtures.ts): campo, ajustes y ficha, quiz, respaldo, sin internet, accesibilidad
 ```
 
 ## Reglas de arquitectura
@@ -185,7 +197,7 @@ e2e/                    pruebas en Chrome con servidor propio (fixtures.ts): cam
 - **Guardado:** todo pasa por `src/storage/`. No cambies el formato de una llave publicada ni subas su `version`: un formato nuevo usa una llave nueva y deja la anterior intacta. Nunca `localStorage.clear()`. Cada versión agrega su ejemplo en `src/storage/__fixtures__/`.
 - Ninguna acción cambia el alto de lo que está arriba del campo.
 - Si un frente + cover no tiene asignaciones, se lanza `MissingAssignmentError` y la UI muestra un aviso en vez del diagrama.
-- Todo cover nuevo necesita los 11 jugadores del frente; el test recorre las 30 combinaciones contra las 6 formaciones en los 3 hashes y falla si dos defensores quedan encimados.
+- Todo cover nuevo necesita los 11 jugadores del frente; el test recorre las 48 combinaciones contra las 9 formaciones en los 3 hashes y falla si dos defensores quedan encimados.
 
 ## Diseño (antislop en modo DURING)
 Los skills `antislop`, `antislop-layoutmobile`, `frontend-design`, `web-interface-guidelines` y `webapp-testing` se aplican mientras se construye. Cada release se entrega con su reporte PASS/FAIL del Delivery Gate.

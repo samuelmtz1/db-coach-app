@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import v130 from './__fixtures__/v1.3.0.json'
 import v131 from './__fixtures__/v1.3.1.json'
 import v140 from './__fixtures__/v1.4.0.json'
+import v141 from './__fixtures__/v1.4.1.json'
+import v150 from './__fixtures__/v1.5.0.json'
 
 // Frontera: lo que hay en localStorage al abrir → qué abre la app y qué queda guardado.
 
@@ -119,6 +121,24 @@ describe('abre lo que guardó la v1.4.0', () => {
       formations: ['shotgun-2x2', 'shotgun-3x1', 'trips', 'bunch', 'empty', 'pro-i'],
     })
   })
+})
+
+it('abre lo que guardó la v1.4.1: cada Cover 3 pasa a la variante que ya se veía', async () => {
+  openWith(v141)
+  const { useLabStore } = await import('../store/fieldStore')
+  expect(useLabStore.getState()).toMatchObject({ frontId: '4-2-5', coverageId: 'cover-3-buzz', formationId: 'trips' })
+  expect((await board()).getState()).toMatchObject({ doc: v141[OLD_BOARD].state.doc, ui: { coverageId: 'cover-3-sky' } })
+  expect((await verify()).getState().rows).toEqual(renamed(v141[OLD_VERIFY].state.rows))
+})
+
+it('abre lo que guardó la v1.5.0, ajustes incluidos', async () => {
+  openWith(v150)
+  const { useLabStore } = await import('../store/fieldStore')
+  expect(useLabStore.getState()).toMatchObject({ frontId: '4-2-5', coverageId: 'cover-1', formationId: 'trips', adjusted: true })
+  const { doc, ui } = (await board()).getState()
+  expect({ doc, ui }).toMatchObject({ doc: v150['db-coach:whiteboard:v2'].state.doc, ui: { coverageId: 'cover-6', adjusted: true } })
+  expect((await verify()).getState().rows).toEqual(v150['db-coach:verify:v2'].state.rows)
+  expect((await import('../store/compareStore')).useCompareStore.getState().dim).toBe('adjust')
 })
 
 describe('ids que esta versión no conoce', () => {

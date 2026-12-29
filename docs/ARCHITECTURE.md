@@ -31,6 +31,7 @@ Los hashes de high school están a 17.78 yd (53'4") de cada sideline. La línea 
 3. Para cada defensor del frente: toma su asignación del cover y calcula la alineación pre-snap (`AlignRule`), con su etiqueta en palabras (`alignLabel`).
 4. `separate`: si dos alineaciones caen encimadas (Bunch, Trips), las abre lo justo (`MIN_GAP`).
 5. Aplica los `moves.pre` (jugadores arrastrados antes del snap): cambian `pre`, no el rol. `auto` guarda la posición de regla. Si se mueve a la ofensa, la defensa se alinea contra la nueva colocación.
+   Con un ajuste, `applyAdjustment` (`adjust.ts`) cambia aquí a quienes toca: alineación, zona recorrida, línea de ayuda y nota. `classifyShape` reconoce Trips, Bunch y Empty por la posición de los receptores, así que también funciona en Whiteboard.
 6. Destino post-snap: zona, man, rush o blitz. Un man sin receptor prueba su `fallback` y, si no hay nadie, hace blitz.
 7. Aplica los `moves.post`: `spot` es dónde terminó cada quien. Si un defensor queda fuera de su zona y a 3 yd o más de su lugar, `window` marca la zona abierta (`moves.ts`, `leavesWindow`).
 
@@ -60,8 +61,8 @@ Los hashes de high school están a 17.78 yd (53'4") de cada sideline. La línea 
 - `store/fieldStore.ts`: Coberturas (`db-coach:lab`) y Presentar (`db-coach:present`), con el mismo código. Se guarda solo la situación; fase, selección, movimientos y respuesta oculta no.
 - `store/quizStore.ts`: tab Quiz (`db-coach:quiz`). Configuración y Quiz a medias, que solo sigue en la misma versión de la app.
 - `store/compareStore.ts`: tab Comparar. Se guardan qué cambia, A, B y la situación (`db-coach:compare`); fase y selección no.
-- `store/boardStore.ts`: tab Whiteboard. `doc` (formación, hash, jugadores, rutas, trazos; `schemaVersion: 1`) con historial `past`/`future` para deshacer. `commit` = un paso; `beginGesture` + `live` = arrastres y trazos (un paso por gesto). Se guardan `doc` y `ui` en `localStorage` (`db-coach:whiteboard`, versión 1); el historial no.
-- `store/verifyStore.ts`: tab Verificar. Se guarda en `localStorage` (`db-coach:verify`, versión 1) con `persist` de Zustand.
+- `store/boardStore.ts`: tab Whiteboard. `doc` (formación, hash, jugadores, rutas, trazos; `schemaVersion: 1`) con historial `past`/`future` para deshacer. `commit` = un paso; `beginGesture` + `live` = arrastres y trazos (un paso por gesto). Se guardan `doc` y `ui` en `localStorage` (`db-coach:whiteboard:v2`); el historial no.
+- `store/verifyStore.ts`: tab Verificar. Se guarda en `localStorage` (`db-coach:verify:v2`) con `persist` de Zustand. Los ajustes usan la llave `ajuste|<id>`.
   Cada marca guarda un `snapshot` (rol | alineación | profundidad); si el contenido cambia, la marca queda como "cambió, revísalo otra vez".
 - `features/verify/checklist.ts`: lógica pura de Verificar (tabla, progreso, resumen), con tests.
 
@@ -70,6 +71,7 @@ Los hashes de high school están a 17.78 yd (53'4") de cada sideline. La línea 
 - Si algo no se puede leer, copia el original a `<llave>:original` (`-2`, `-3`...) antes de escribir. Si la copia no cabe, no escribe encima.
 - `app/StorageNotice.tsx` avisa si no se puede guardar o si algo no se pudo leer. `app/ErrorBoundary.tsx` muestra una salida si una pantalla falla.
 - Regla: no se cambia el formato de una llave publicada ni se sube su `version`. Un formato nuevo usa una llave nueva y deja la anterior intacta, para que una versión vieja siga abriendo lo suyo.
+- `COPIED_FROM`: Pizarra y Verificar pasaron a llaves `:v2` en la v1.5.0, porque "Cover 3" se dividió en variantes. La primera vez se copia lo de la llave vieja, que nunca se vuelve a escribir. Coberturas, Comparar y Quiz siguen en su llave: solo cambian ids, y un id viejo se traduce al leer.
 - `replaceStored` escribe varias llaves de una pieza (importar un respaldo): guarda lo anterior en `db-coach:importing` y, si falla o se cierra la app, lo regresa.
 - `followOtherWindows`: con dos ventanas abiertas, la que quedó atrás carga lo nuevo antes de guardar (Pizarra y Verificar).
 - `eraseAll` borra solo las llaves de esta app y sus copias.
