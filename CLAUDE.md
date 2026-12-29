@@ -26,13 +26,12 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 - **v1.3.1 publicada** (2026-12-28): correcciones. Rama `release/1.3.1`, merge en `main` y tag `v1.3.1`.
 - **v1.4.0 aprobada** (2026-12-28): mover a cualquier jugador, Presentar, Quiz, sin internet y respaldo. Guardada en `release/1.4.0`; se publica dentro de la v1.4.1.
 - **v1.4.1 publicada** (2026-12-28): la v1.4.0 más el icono que eligió Samuel (letras "DB" amarillas, `public/icono-*.png`). Rama `release/1.4.1`, merge en `main` y tag `v1.4.1`.
-- **v1.5.0 construida, sin publicar** (2026-12-28): Cover 1, variantes de Cover 3, 9 ajustes, ficha del DB y 3 formaciones. Rama `release/1.5.0`, en pausa para la prueba de Samuel.
+- **v1.5.0 publicada** (2026-12-28): Cover 1, variantes de Cover 3, 9 ajustes, ficha del DB y 3 formaciones. Samuel: "ya probe todo y funciona correctamente". Rama `release/1.5.0`, merge en `main` y tag `v1.5.0`.
 - **Plan de 6 versiones (decisión de Samuel, 2026-12-27):** cada una se construye completa, con una pausa para que la pruebe. Cada versión y cada ronda de correcciones vive en su propia rama; ninguna se borra ni se reescribe. No se publica en un día de sesión.
 - **Ramas (decisión de Samuel, 2026-11-10):** cada versión tiene su rama `release/X.Y.Z` y se hace merge a `main` cuando termina de construirse; la siguiente versión sale de `main`.
 - **Pendiente de Samuel:**
-  - Instalar la v1.4.1 en el iPad y probarla sin internet.
+  - Instalar la app en el iPad y probarla sin internet.
   - Los ajustes de seguridad de GitHub (guía en su Mac, fuera del repo).
-  - Probar la v1.5.0 y decir si se publica.
   - Revisar en Verificar los 8 covers de 4-3-4 y los 9 ajustes. El resto de las 48 combinaciones puede esperar.
   - Su documento o PDF con frentes y covers, si lo consigue. No bloquea nada: entra como parches 1.1.x.
 
@@ -47,7 +46,7 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 | v1.3.1 | Correcciones: Cover 2 y Cover 0, nombres legibles, campo fijo, recordar lo último, rutas en el panel, filtros en Verificar | ✅ |
 | v1.4.0 | Mover a cualquier jugador, Presentar, ocultar respuesta, Quiz, sin internet, respaldo | ✅ |
 | v1.4.1 | Icono de la app | ✅ |
-| v1.5.0 | Cover 1, variantes de Cover 3, ajustes a Trips y Bunch, ficha del DB, Ace, Trips con TE y Stack | Construida |
+| v1.5.0 | Cover 1, variantes de Cover 3, ajustes a Trips y Bunch, ficha del DB, Ace, Trips con TE y Stack | ✅ |
 | v1.6.0 | Biblioteca de jugadas, plan de sesión, imagen para compartir | |
 | v1.7.0 | Disfraz y rotación, quién cubre cada ruta, quarters con pattern match | |
 | v2.0.0 | Animación snap → rutas → drops. Cambiar el correo de los commits al noreply (decisión de Samuel, 2026-12-28) | |
@@ -103,7 +102,7 @@ Las correcciones de Samuel desde Verificar salen como `release/X.Y.Z` propias.
 - **Versión nueva:** se activa al cerrar y abrir. Sin botón de actualizar, y sin aviso en Presentar ni Quiz.
 - **Respaldo:** Agregar conserva las marcas de este iPad si chocan y no toca la Pizarra; Reemplazar pregunta antes.
 
-**v1.5.0, decisiones (2026-12-28; las marcadas con * las tomó Claude y faltan de confirmar):**
+**v1.5.0, decisiones (2026-12-28; las marcadas con * las tomó Claude; Samuel probó la versión y no pidió cambios):**
 - **Cover 3 a secas ya no existe en los datos:** son `cover-3-sky`, `cover-3-buzz` y `cover-3-cloud`. Lo guardado con `cover-3` se lee como Buzz en 4-2-5 y 3-3-5, y como Sky en los demás.
 - **Ajuste:** abre en Base*, y el de Trips vale también para 3x1, Trips con TE y Empty*. Se recuerda; si la formación no tiene ajuste se ve en Base y dice por qué. Tabla en `docs/CONTENT-GUIDE.md`.
 - **Cover 1*:** CBs por fuera; en 5-3-3 rushean 5 y nadie queda en el hole.

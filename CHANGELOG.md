@@ -5,7 +5,7 @@ Todas las versiones siguen [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.P
 - **MENOR**: funcionalidad nueva compatible (tab, frente, cover, formación).
 - **MAYOR**: cambios que rompen lo anterior (p. ej. formato de jugadas guardadas).
 
-## [1.5.0] - Sin publicar
+## [1.5.0] - 2026-12-28
 ### Agregado
 - **Cover 1** en los 6 frentes: man con el FS solo en el centro profundo. Quien se queda sin hombre ayuda en el hole.
 - **Variantes de Cover 3**: Sky, Buzz y Cloud. Con Cover 1, de 30 combinaciones a 48.
