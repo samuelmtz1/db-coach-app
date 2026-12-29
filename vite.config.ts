@@ -78,6 +78,8 @@ export default defineConfig({
       // La versión nueva espera a que se cierre la app: nunca cambia nada a media Sesión.
       registerType: 'prompt',
       injectRegister: false,
+      // Ya van en globPatterns.
+      includeManifestIcons: false,
       workbox: {
         globPatterns: ['**/*.{html,js,css,woff2,png,svg,txt}'],
         // Alfabetos que la app no usa. El español está completo en "latin".
@@ -87,7 +89,6 @@ export default defineConfig({
         // Desde la primera visita, todo sale de la copia guardada.
         clientsClaim: true,
       },
-      // Sin iconos hasta que Samuel apruebe uno: el iPad usa una imagen de la página.
       manifest: {
         name: 'DB Coach',
         short_name: 'DB Coach',
@@ -98,7 +99,10 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#0d1117',
         theme_color: '#0d1117',
-        icons: [],
+        // Fondo completo y letras al centro: el mismo archivo sirve si el sistema lo recorta en círculo.
+        icons: ['any', 'maskable'].flatMap((purpose) =>
+          [192, 512].map((size) => ({ src: `icono-${size}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose })),
+        ),
       },
     }),
   ],

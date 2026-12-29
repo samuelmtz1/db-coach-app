@@ -10,7 +10,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 3,
   forbidOnly: Boolean(process.env.CI),
-  reporter: 'line',
+  // En GitHub, cada falla queda anotada con su mensaje.
+  reporter: process.env.CI ? [['line'], ['github']] : 'line',
   projects: [
     // La Mac de Samuel (macOS 13) usa el Chrome que ya tiene; el motor de Safari corre en GitHub.
     { name: 'chrome', use: { channel: 'chrome', ...ipad } },

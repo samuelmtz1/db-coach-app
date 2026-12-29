@@ -60,3 +60,21 @@ test('si no se puede guardar la app, lo dice y sigue funcionando', async ({ page
   await expect(page.getByText('No se pudo guardar para usar sin internet')).toBeVisible()
   await button(page, 'Post-snap').click()
 })
+
+test('el icono del iPad y los del manifiesto existen, también sin servidor', async ({ page, site }) => {
+  await open(page, site)
+  await ready(page)
+  await site.stop()
+  await page.reload()
+  const sizes = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')!
+    const width = async (src: string) => {
+      const image = new Image()
+      image.src = src
+      await image.decode()
+      return image.naturalWidth
+    }
+    return Promise.all([link.href, 'icono-192.png', 'icono-512.png'].map(width))
+  })
+  expect(sizes).toEqual([180, 192, 512])
+})

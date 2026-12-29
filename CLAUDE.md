@@ -23,13 +23,14 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 - **v1.1.0 publicada** (2026-10-31): 30 combinaciones, 6 formaciones, arrastrar con Reset y tab Verificar. Merge en `main` (`10bcb41`), tag `v1.1.0` puesto el 2026-11-10. Convenciones estándar elegidas sin el PDF: ver `docs/CONTENT-GUIDE.md`, sección "Convenciones de esta versión".
 - **v1.2.0 publicada** (2026-11-10): tab Comparar. Rama `release/1.2.0`, merge en `main` y tag `v1.2.0`. Samuel pidió saltar la revisión de Verificar por ahora e ir a Comparar y Whiteboard.
 - **v1.3.0 publicada** (2026-11-10): tab Whiteboard. Rama `release/1.3.0`, merge en `main` y tag `v1.3.0`.
-- **v1.3.1 aprobada, sin publicar** (2026-12-28): correcciones. Rama `release/1.3.1`. Samuel la probó y la aprobó salvo los safeties de Cover 2, 4 y 6, corregidos en la v1.4.0. Falta su sí para publicarla.
-- **v1.4.0 construida, sin publicar** (2026-12-28): mover a cualquier jugador, Presentar, Quiz, sin internet y respaldo. Rama `release/1.4.0`. Falta la prueba de Samuel en iPad/TV y su sí al icono: el manifiesto va sin iconos.
+- **v1.3.1 publicada** (2026-12-28): correcciones. Rama `release/1.3.1`, merge en `main` y tag `v1.3.1`.
+- **v1.4.0 aprobada** (2026-12-28): mover a cualquier jugador, Presentar, Quiz, sin internet y respaldo. Guardada en `release/1.4.0`; se publica dentro de la v1.4.1.
+- **v1.4.1** (2026-12-28): la v1.4.0 más el icono que eligió Samuel (letras "DB" amarillas, `public/icono-*.png`). Rama `release/1.4.1`.
 - **Plan de 6 versiones (decisión de Samuel, 2026-12-27):** cada una se construye completa, con una pausa para que la pruebe. Cada versión y cada ronda de correcciones vive en su propia rama; ninguna se borra ni se reescribe. No se publica en un día de sesión.
 - **Ramas (decisión de Samuel, 2026-11-10):** cada versión tiene su rama `release/X.Y.Z` y se hace merge a `main` cuando termina de construirse; la siguiente versión sale de `main`.
 - **Pendiente de Samuel:**
-  - Probar la v1.4.0 en iPad/TV y elegir el icono.
-  - Decir si se publica la v1.3.1.
+  - Instalar la v1.4.1 en el iPad y probarla sin internet.
+  - Los ajustes de seguridad de GitHub (guía en su Mac, fuera del repo).
   - Revisar las 30 combinaciones en el modo Verificar (pospuesto por él el 2026-11-10), incluida la Cover 3 de v1.0.0.
   - Su documento o PDF con frentes y covers, si lo consigue. No bloquea nada: entra como parches 1.1.x.
 
@@ -41,8 +42,9 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 | v1.1.0 | 6 frentes × 5 covers, 6 formaciones, arrastrar defensores con override y reset, modo **Verificar** | ✅ |
 | v1.2.0 | **Comparar**: dos campos lado a lado con los cambios de rol resaltados (`engine/diff.ts`) | ✅ |
 | v1.3.0 | **Whiteboard** | ✅ |
-| v1.3.1 | Correcciones: Cover 2 y Cover 0, nombres legibles, campo fijo, recordar lo último, rutas en el panel, filtros en Verificar | Aprobada |
-| v1.4.0 | Mover a cualquier jugador, Presentar, ocultar respuesta, Quiz, sin internet, respaldo | Por probar |
+| v1.3.1 | Correcciones: Cover 2 y Cover 0, nombres legibles, campo fijo, recordar lo último, rutas en el panel, filtros en Verificar | ✅ |
+| v1.4.0 | Mover a cualquier jugador, Presentar, ocultar respuesta, Quiz, sin internet, respaldo | ✅ |
+| v1.4.1 | Icono de la app | ✅ |
 | v1.5.0 | Cover 1, variantes de Cover 3, ajustes a Trips y Bunch, ficha del DB | |
 | v1.6.0 | Biblioteca de jugadas, plan de sesión, imagen para compartir | |
 | v1.7.0 | Disfraz y rotación, quién cubre cada ruta, quarters con pattern match | |
@@ -196,7 +198,7 @@ Los skills `antislop`, `antislop-layoutmobile`, `frontend-design`, `web-interfac
 - **Colores de responsabilidad** (`data/theme.ts`): Deep `#2f80ed`, Hook/Curl `#a259ff`, Flat y Curl/Flat `#ffd23f`, Man `#ff4d4d`, Rush `#c9d1d9`, Blitz `#ff8a00`.
   - El anillo del defensor usa el color de su responsabilidad: es el motivo de identidad de la app.
   - **Híbrido** (decisión de Samuel para v1.1.0): letra en **rojo** y el borde del propio círculo **punteado**, en el color de su responsabilidad. Sustituye al anillo blanco extra de v1.0.0. La leyenda debe reflejarlo.
-- **No hay logo:** "DB Coach" va como texto. No crees logos, íconos ni imágenes sin preguntar.
+- **No hay logo:** "DB Coach" va como texto. El icono de la pantalla de inicio son las letras "DB" amarillas (decisión de Samuel, 2026-12-28) y no se usa dentro de la app. No crees logos, íconos ni imágenes sin preguntar.
 - Botones de 44px mínimo, foco visible, controles navegables con teclado. La barra espaciadora alterna el snap.
 - Controles que aún no existen: se ven deshabilitados con la nota de la versión en que llegan. Nada de botones muertos.
 

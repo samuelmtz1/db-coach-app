@@ -5,7 +5,11 @@ Todas las versiones siguen [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.P
 - **MENOR**: funcionalidad nueva compatible (tab, frente, cover, formación).
 - **MAYOR**: cambios que rompen lo anterior (p. ej. formato de jugadas guardadas).
 
-## [1.4.0] - Sin publicar
+## [1.4.1] - 2026-12-28
+### Agregado
+- Icono de la app para la pantalla de inicio: letras "DB" amarillas sobre el fondo oscuro.
+
+## [1.4.0] - 2026-12-28
 ### Agregado
 - **Mover a cualquier jugador**, de la ofensa o la defensa, en pre-snap y en post-snap (Coberturas, Presentar y Whiteboard). Si en post-snap un defensor queda fuera de su zona, la zona se marca como **ventana abierta** y dice de quién era.
 - **Presentar**: el campo a pantalla completa, con letra de TV. Anterior, Siguiente, Al azar, Snap, Enfocar y Lápiz; flechas y barra espaciadora en teclado. Pide al iPad que no apague la pantalla.
@@ -24,7 +28,7 @@ Todas las versiones siguen [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.P
 ### Cambiado
 - Pruebas en Chrome de toda la app, con revisión de accesibilidad. En GitHub también corren con el motor de Safari.
 
-## [1.3.1] - Sin publicar
+## [1.3.1] - 2026-12-28
 ### Corregido
 - **Cover 2:** con el balón en un hash, un safety quedaba encima del Mike en post-snap. Los safeties caen a 15 yd y 2 yd por fuera del hash; el Mike, a 11 yd en el hole.
 - **Cover 0:** cubre hasta 4 receptores de un lado (y Empty 5x0) con defensores que antes hacían blitz.
