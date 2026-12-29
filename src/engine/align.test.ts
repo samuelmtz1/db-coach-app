@@ -24,8 +24,10 @@ function strengthOf(formationId: string, hash: Hash) {
 }
 
 describe('formaciones', () => {
-  it('las 6 formaciones están disponibles', () => {
-    expect(FORMATIONS.map((f) => f.id)).toEqual(['shotgun-2x2', 'shotgun-3x1', 'trips', 'bunch', 'pro-i', 'empty'])
+  it('las 9 formaciones están disponibles', () => {
+    expect(FORMATIONS.map((f) => f.id)).toEqual([
+      'shotgun-2x2', 'shotgun-3x1', 'trips', 'bunch', 'trips-te', 'empty', 'ace', 'stack', 'pro-i',
+    ])
     expect(FORMATIONS.every((f) => f.available)).toBe(true)
   })
 
@@ -92,6 +94,12 @@ describe('strength', () => {
     expect(strengthOf('shotgun-3x1', 'M').receivers.R.map((p) => p.id)).toEqual(['Z', 'H', 'Y'])
   })
 
+  it('Trips con TE: el TE es el #3; Ace y Stack: dos receptores por lado', () => {
+    expect(strengthOf('trips-te', 'M').receivers.R.map((p) => p.id)).toEqual(['Z', 'H', 'TE'])
+    expect(strengthOf('ace', 'M').receivers).toMatchObject({ R: [{ id: 'Z' }, { id: 'TE' }], L: [{ id: 'X' }, { id: 'H' }] })
+    expect(strengthOf('stack', 'M').receivers).toMatchObject({ R: [{ id: 'Z' }, { id: 'Y' }], L: [{ id: 'X' }, { id: 'H' }] })
+  })
+
   it('Pro / I-Form: strength al lado del TE; el TE es el #2 strong', () => {
     for (const hash of HASHES) {
       const r = strengthOf('pro-i', hash)
@@ -102,10 +110,10 @@ describe('strength', () => {
 })
 
 describe('contenido', () => {
-  it('6 frentes y 5 covers disponibles', () => {
+  it('6 frentes y 8 covers disponibles', () => {
     expect(FRONTS.map((f) => f.id)).toEqual(['4-3-4', '3-4-4', '4-2-5', '3-3-5', '3-5-3', '5-3-3'])
     expect(FRONTS.every((f) => f.available)).toBe(true)
-    expect(COVERAGES.map((c) => c.id)).toEqual(['cover-0', 'cover-2', 'cover-3', 'cover-4', 'cover-6'])
+    expect(COVERAGES.map((c) => c.id)).toEqual(['cover-0', 'cover-1', 'cover-2', 'cover-3-sky', 'cover-3-buzz', 'cover-3-cloud', 'cover-4', 'cover-6'])
     expect(COVERAGES.every((c) => c.available)).toBe(true)
   })
 
@@ -131,7 +139,7 @@ describe('contenido', () => {
 describe('alignDefense: todas las combinaciones', () => {
   for (const f of FRONTS) {
     for (const c of COVERAGES) {
-      it(`${f.name} + ${c.name}: 6 formaciones × 3 hashes, dentro del campo y sin encimarse`, () => {
+      it(`${f.name} + ${c.name}: todas las formaciones × 3 hashes, dentro del campo y sin encimarse`, () => {
         for (const form of FORMATIONS) {
           for (const hash of HASHES) {
             const where = `${form.name} hash ${hash}`
@@ -195,8 +203,8 @@ describe('estructura de cada cover (Shotgun 2x2)', () => {
       expect(s.defense.find((d) => d.id === 'CB_W')!.zone!.id).toBe('flat-W')
     })
 
-    it(`${f.name}: Cover 3 con CBs y FS en 3 deep thirds`, () => {
-      const s = snap(f.id, 'cover-3')
+    it(`${f.name}: Cover 3 Sky con CBs y FS en 3 deep thirds`, () => {
+      const s = snap(f.id, 'cover-3-sky')
       const thirds = deep(s, 'deepThird')
       expect(thirds.map((d) => d.id).sort()).toEqual(['CB_S', 'CB_W', 'FS'])
       expect(s.defense.filter((d) => d.zone?.family === 'deep')).toHaveLength(3)
@@ -219,7 +227,7 @@ describe('estructura de cada cover (Shotgun 2x2)', () => {
   }
 
   it('Cover 3 en 4-3-4: 4 underneath, 4 rush, CB strong en el tercio del lado strong', () => {
-    const s = snap('4-3-4', 'cover-3', 'shotgun-2x2', 'L')
+    const s = snap('4-3-4', 'cover-3-sky', 'shotgun-2x2', 'L')
     expect(s.defense.filter((d) => d.kind === 'zone' && d.zone?.family !== 'deep')).toHaveLength(4)
     expect(s.defense.filter((d) => d.kind === 'rush')).toHaveLength(4)
     expect(s.defense.find((d) => d.id === 'CB_S')!.zone!.center.x).toBeGreaterThan(FIELD_WIDTH / 2)
@@ -293,16 +301,16 @@ describe('híbridos', () => {
     for (const c of COVERAGES) {
       const hybrids = snap(f.id, c.id).defense.filter((d) => d.hybrid).map((d) => d.id)
       const ols = { '3-5-3': 'SPUR', '5-3-3': 'BANDIT' } as Record<string, string>
-      const expected = ols[f.id] && ['cover-2', 'cover-4', 'cover-6'].includes(c.id) ? [ols[f.id]] : []
+      const expected = ols[f.id] && ['cover-2', 'cover-3-buzz', 'cover-3-cloud', 'cover-4', 'cover-6'].includes(c.id) ? [ols[f.id]] : []
       it(`${f.name} + ${c.name}: híbridos = [${expected.join(', ')}]`, () => {
         expect(hybrids).toEqual(expected)
       })
     }
   }
 
-  it('en Cover 3 el OLB strong de un frente de 3 DB sigue en el curl/flat strong', () => {
-    expect(snap('3-5-3', 'cover-3').defense.find((d) => d.id === 'SPUR')!.zone!.id).toBe('curlFlat-S')
-    expect(snap('5-3-3', 'cover-3').defense.find((d) => d.id === 'BANDIT')!.zone!.id).toBe('curlFlat-S')
+  it('en Cover 3 Sky el OLB strong de un frente de 3 DB sigue en el curl/flat strong', () => {
+    expect(snap('3-5-3', 'cover-3-sky').defense.find((d) => d.id === 'SPUR')!.zone!.id).toBe('curlFlat-S')
+    expect(snap('5-3-3', 'cover-3-sky').defense.find((d) => d.id === 'BANDIT')!.zone!.id).toBe('curlFlat-S')
   })
 })
 
@@ -342,7 +350,7 @@ describe('Cover 0: quién cubre a quién según la formación', () => {
 
 describe('alineación', () => {
   it('etiquetas de la regla de alineación', () => {
-    const s = snap('4-3-4', 'cover-3')
+    const s = snap('4-3-4', 'cover-3-sky')
     const label = (id: string) => s.defense.find((d) => d.id === id)!.alignLabel
     expect(label('CB_S')).toBe('Sobre el #1 strong, 1 yd por fuera')
     expect(label('SS')).toBe('Apex strong')
@@ -351,7 +359,7 @@ describe('alineación', () => {
   })
 
   it('con TE pegado, el apex queda entre el TE y el #1', () => {
-    const s = snap('4-3-4', 'cover-3', 'pro-i')
+    const s = snap('4-3-4', 'cover-3-sky', 'pro-i')
     const te = s.offense.find((p) => p.id === 'TE')!.pos.x
     const z = s.offense.find((p) => p.id === 'Z')!.pos.x
     const ss = s.defense.find((d) => d.id === 'SS')!.pre.x

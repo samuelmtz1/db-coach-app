@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { PlacedLabel } from '../../engine/labels'
-import type { Point, ResolvedZone } from '../../engine/types'
+import type { Help, Point, ResolvedZone } from '../../engine/types'
 import { FIELD_COLORS, ROLE_COLORS, ZONE_COLORS } from '../../data/theme'
 import { sy } from './Field'
 
@@ -25,12 +25,17 @@ export function ZoneShape({ zone, highlighted, open = false }: { zone: ResolvedZ
   )
 }
 
-export function ZoneLabel({ label, size }: { label: PlacedLabel; size: number }) {
+export const ZoneLabel = ({ label, size }: { label: PlacedLabel; size: number }) => (
+  <FieldText className="zone-label" text={label.text} at={label.at} size={size} />
+)
+
+/** Texto blanco con borde oscuro, legible sobre el pasto y sobre las zonas. */
+function FieldText({ text, at, size, className = '' }: { text: string; at: Point; size: number; className?: string }) {
   return (
     <text
-      className="zone-label fade-in"
-      x={label.at.x}
-      y={sy(label.at.y)}
+      className={`${className} fade-in`}
+      x={at.x}
+      y={sy(at.y)}
       fontSize={size}
       fontWeight={700}
       fill="#ffffff"
@@ -41,12 +46,12 @@ export function ZoneLabel({ label, size }: { label: PlacedLabel; size: number })
       dominantBaseline="central"
       aria-hidden="true"
     >
-      {label.text}
+      {text}
     </text>
   )
 }
 
-export type LineKind = 'drop' | 'rush' | 'blitz' | 'man'
+export type LineKind = 'drop' | 'rush' | 'blitz' | 'man' | 'help'
 
 /**
  * Cada tipo de línea se reconoce por su trazo, no solo por su color.
@@ -57,6 +62,8 @@ const LINES: Record<LineKind, { color: string; width: number; dash?: string; opa
   rush: { color: ROLE_COLORS.rush, width: 0.18, cased: true },
   blitz: { color: ROLE_COLORS.blitz, width: 0.3, dash: '1.2 0.35', cased: true },
   man: { color: ROLE_COLORS.man, width: 0.22, cased: true },
+  // La ayuda es condicional: puntos finos, más ligeros que un drop.
+  help: { color: '#ffffff', width: 0.16, dash: '0.16 0.32', cased: true },
 }
 
 /** Lo que el borde oscuro sobresale de la línea, sumando los dos lados. */
@@ -125,4 +132,26 @@ export function DropLine({ from, to }: { from: Point; to: Point }) {
 export function ManLine({ from, to }: { from: Point; to: Point }) {
   const len = Math.hypot(to.x - from.x, to.y - from.y)
   return <RoleLine kind="man" from={from} to={along(from, to, Math.max(0, len - 1))} />
+}
+
+interface HelpProps {
+  kind: Help['kind']
+  text: string
+  from: Point
+  to: Point
+  size: number
+}
+
+/** Ayuda de un ajuste: del defensor hacia el receptor con el que ayudaría, con su nombre. */
+export function HelpLine({ kind, text, from, to, size }: HelpProps) {
+  const len = Math.hypot(to.x - from.x, to.y - from.y)
+  // En in/out las dos ayudas se cruzan sobre el de la punta: se quedan a medio camino para no taparlo.
+  const crossing = kind === 'inOut'
+  const at = crossing ? { x: from.x, y: from.y + 1.4 + size / 2 } : { x: to.x, y: to.y - 1.3 - size / 2 }
+  return (
+    <>
+      <RoleLine kind="help" from={from} to={along(from, to, crossing ? len * 0.45 : Math.max(0, len - 1.1))} />
+      <FieldText text={text} at={at} size={size} />
+    </>
+  )
 }

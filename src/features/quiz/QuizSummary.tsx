@@ -11,7 +11,7 @@ import { quizItems, type QuizItem } from './pool'
 function openInLab({ situation, defenderId, to }: QuizItem) {
   const lab = useLabStore.getState()
   if (lab.hidden) lab.toggleAnswer()
-  lab.setSituation({ ...situation, flipped: situation.flipped })
+  lab.setSituation({ ...situation, flipped: situation.flipped, adjusted: undefined })
   lab.setPhase('pre')
   if (defenderId && to) useLabStore.getState().move(defenderId, to)
 }

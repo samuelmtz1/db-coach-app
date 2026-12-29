@@ -38,7 +38,7 @@ export function boardHasWork(doc: BoardDoc): boolean {
 }
 
 export function openInWhiteboard(scene: Scene) {
-  const { frontId, coverageId, phase, concealed } = scene
-  useBoardStore.getState().openDoc(boardFrom(scene), { frontId, coverageId, phase, showDefense: !concealed, tool: 'move' })
+  const { frontId, coverageId, phase, concealed, adjusted } = scene
+  useBoardStore.getState().openDoc(boardFrom(scene), { frontId, coverageId, adjusted, phase, showDefense: !concealed, tool: 'move' })
   window.location.hash = 'whiteboard'
 }

@@ -1,5 +1,14 @@
 import type { Focus } from '../../engine/focus'
 import type { Hash } from '../../engine/types'
+import { FORMATIONS } from '../../data/formations'
+
+/** Formaciones con nombre corto, para que quepan tres por renglón. */
+export const FORMATION_OPTIONS = FORMATIONS.map((f) => ({
+  value: f.id,
+  label: f.name.replace('Shotgun ', '').replace(' / I-Form', ' / I').replace('Trips con TE', 'Trips TE'),
+  hint: f.name,
+  disabled: !f.available,
+}))
 
 export const HASH_OPTIONS: { value: Hash; label: string }[] = [
   { value: 'L', label: 'Hash izq.' },

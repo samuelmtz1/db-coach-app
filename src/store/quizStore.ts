@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { QuestionKind } from '../engine/quiz'
-import { COVERAGES } from '../data/coverages'
+import { COVERAGES, currentCover } from '../data/coverages'
 import { FORMATIONS } from '../data/formations'
 import { FRONTS } from '../data/fronts'
-import { QUESTION_KINDS } from '../data/quiz'
+import { FIRST_COVERS, QUESTION_KINDS } from '../data/quiz'
 import { KEYS, isRecord, savedState, type Cleaned } from '../storage'
 
 export const COUNTS = [5, 10, 15, 20] as const
@@ -19,6 +19,8 @@ export interface QuizSetup {
   count: number
   clock: number
   teams: boolean
+  /** Preguntar también la variante: "Cover 3 Buzz" y no solo "Cover 3". */
+  variants: boolean
 }
 
 /** Lo que contestó el grupo. `shown` = se vio la respuesta sin contar; `skipped` = se saltó. */
@@ -54,12 +56,13 @@ interface QuizState {
 
 const DEFAULT_SETUP: QuizSetup = {
   fronts: ['4-3-4'],
-  covers: COVERAGES.map((c) => c.id),
+  covers: FIRST_COVERS,
   formations: FORMATIONS.map((f) => f.id),
   kinds: QUESTION_KINDS.map((k) => k.id),
   count: 10,
   clock: 0,
   teams: false,
+  variants: false,
 }
 
 const replaceAt = <T,>(list: T[], i: number, value: T) => list.map((x, j) => (j === i ? value : x))
@@ -71,14 +74,18 @@ function known<T extends string>(saved: unknown, ids: readonly T[], fallback: T[
 
 function cleanSetup(x: unknown): QuizSetup {
   const s = isRecord(x) ? x : {}
+  const fronts = known(s.fronts, FRONTS.map((f) => f.id), DEFAULT_SETUP.fronts)
+  // Un "Cover 3" de antes vale por la variante que ya se veía en cada frente elegido.
+  const covers = Array.isArray(s.covers) ? s.covers.flatMap((c) => fronts.map((f) => currentCover(c, f))) : s.covers
   return {
-    fronts: known(s.fronts, FRONTS.map((f) => f.id), DEFAULT_SETUP.fronts),
-    covers: known(s.covers, COVERAGES.map((c) => c.id), DEFAULT_SETUP.covers),
+    fronts,
+    covers: known(covers, COVERAGES.map((c) => c.id), DEFAULT_SETUP.covers),
     formations: known(s.formations, FORMATIONS.map((f) => f.id), DEFAULT_SETUP.formations),
     kinds: known(s.kinds, QUESTION_KINDS.map((k) => k.id), DEFAULT_SETUP.kinds),
     count: COUNTS.find((n) => n === s.count) ?? DEFAULT_SETUP.count,
     clock: CLOCKS.find((n) => n === s.clock) ?? DEFAULT_SETUP.clock,
     teams: s.teams === true,
+    variants: s.variants === true,
   }
 }
 

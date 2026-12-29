@@ -82,16 +82,19 @@ export function detectStrength(offense: ResolvedOffense[], ball: number): Streng
   return { strength, reason, receivers: { L: left, R: right } }
 }
 
+export const isBack = (ref: ReceiverRef): ref is 'RB' | 'FB' | 'B3' => ref === 'RB' || ref === 'FB' || ref === 'B3'
+
 /** Busca un receptor por referencia (S1, W2, RB, FB...). */
 export function findReceiver(
   ref: ReceiverRef,
   result: StrengthResult,
   offense: ResolvedOffense[],
 ): ResolvedOffense | undefined {
-  if (ref === 'RB' || ref === 'FB') {
+  if (isBack(ref)) {
     const backs = offense.filter((p) => p.backfield && p.eligible)
     const rb = backs.find((p) => p.id === 'RB') ?? backs[0]
-    return ref === 'RB' ? rb : backs.find((p) => p !== rb)
+    if (ref === 'RB') return rb
+    return backs.filter((p) => p !== rb)[ref === 'FB' ? 0 : 1]
   }
   const side: Side = ref[0] === 'S' ? result.strength : result.strength === 'R' ? 'L' : 'R'
   return result.receivers[side][Number(ref[1]) - 1]

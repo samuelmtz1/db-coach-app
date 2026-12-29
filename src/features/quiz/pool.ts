@@ -1,5 +1,6 @@
 import { buildQuestions, type Question, type QuizSituation } from '../../engine/quiz'
 import type { DefenseSnapshot, Hash, Moves } from '../../engine/types'
+import { familyOf } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { SAME_LOOK_YARDS } from '../../data/quiz'
 import type { QuizSetup } from '../../store/quizStore'
@@ -39,7 +40,7 @@ export function quizItems(setup: QuizSetup, seed: number): QuizItem[] {
     const look = [s.frontId, s.formationId, s.hash, s.flipped ?? false].join('|')
     const key = `${look}|${s.coverageId}`
     byKey.set(key, s)
-    return { key, look, coverageId: s.coverageId, snap: () => snapOf(s) }
+    return { key, look, coverId: setup.variants ? s.coverageId : familyOf(s.coverageId).id, snap: () => snapOf(s) }
   })
   return buildQuestions(pool, { kinds: setup.kinds, count: setup.count, sameLookYards: SAME_LOOK_YARDS }, seed).map((q) => {
     const situation = byKey.get(q.situation)!

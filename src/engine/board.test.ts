@@ -33,8 +33,8 @@ describe('resolveBoardOffense', () => {
   it('sin mover a nadie, la defensa sale igual que en Coberturas', () => {
     const front = FRONTS.find((f) => f.id === '4-3-4')!
     const formation = FORMATIONS.find((f) => f.id === 'shotgun-3x1')!
-    const a = alignDefense(front, 'cover-3', ASSIGNMENTS['4-3-4']['cover-3'], formation, 'L')
-    const b = alignAgainst(front, 'cover-3', ASSIGNMENTS['4-3-4']['cover-3'], resolveBoardOffense(toBoard('shotgun-3x1', 'L'), ballX('L')), ballX('L'))
+    const a = alignDefense(front, 'cover-3-sky', ASSIGNMENTS['4-3-4']['cover-3-sky'], formation, 'L')
+    const b = alignAgainst(front, 'cover-3-sky', ASSIGNMENTS['4-3-4']['cover-3-sky'], resolveBoardOffense(toBoard('shotgun-3x1', 'L'), ballX('L')), ballX('L'))
     expect(b.defense.map((d) => d.pre)).toEqual(a.defense.map((d) => d.pre))
   })
 
@@ -44,7 +44,7 @@ describe('resolveBoardOffense', () => {
     const off = resolveBoardOffense(players, ball)
     expect(off.find((p) => p.id === 'RB')!.backfield).toBe(false)
     const front = FRONTS.find((f) => f.id === '4-3-4')!
-    const snap = alignAgainst(front, 'cover-3', ASSIGNMENTS['4-3-4']['cover-3'], off, ball)
+    const snap = alignAgainst(front, 'cover-3-sky', ASSIGNMENTS['4-3-4']['cover-3-sky'], off, ball)
     expect(snap.strength).toBe('L')
   })
 })

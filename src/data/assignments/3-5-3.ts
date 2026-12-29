@@ -1,9 +1,9 @@
 import type { Assignment } from '../../engine/types'
-import { BLITZ, RUSH, apex, man, onReceiver, overBall, zone } from '../roles'
+import { BLITZ, CLOUD, COVER1_BACKS, RUSH, THIRDS, apex, man, manOrHole, onReceiver, overBall, zone } from '../roles'
 
 // 3-5-3: DE_S, NT, DE_W · SPUR, SAM, MIKE, WILL, JACK · CB_S, CB_W, FS
-// Spur (OLB strong) es híbrido en Cover 2, 4 y 6: hace el trabajo del SS que no hay.
-// En Cover 3 sigue de LB en el curl/flat strong. El 4º rusher es Jack.
+// Spur (OLB strong) es híbrido en Cover 2, 4 y 6, y en Cover 3 Buzz y Cloud: hace el trabajo del SS que no hay.
+// En Cover 3 Sky sigue de LB en el curl/flat strong. El 4º rusher es Jack.
 export const a353: Record<string, Record<string, Assignment>> = {
   'cover-0': {
     DE_S: { role: RUSH },
@@ -16,7 +16,18 @@ export const a353: Record<string, Record<string, Assignment>> = {
     MIKE: { role: man('RB') },
     CB_S: { role: man('S1'), align: onReceiver('S1', -1, 5) },
     CB_W: { role: man('W1', 'S5'), align: onReceiver('W1', -1, 5) },
-    FS: { role: man('S3'), align: onReceiver('S3', -1, 6) },
+    FS: { role: man('S3', 'B3'), align: onReceiver('S3', -1, 6) },
+  },
+  'cover-1': {
+    DE_S: { role: RUSH },
+    NT: { role: RUSH },
+    DE_W: { role: RUSH },
+    JACK: { role: RUSH },
+    SPUR: { role: manOrHole('S2'), align: onReceiver('S2', 1, 5) },
+    SAM: { role: manOrHole('S3', 'B3'), align: onReceiver('S3', 1, 5) },
+    MIKE: { role: manOrHole('RB') },
+    WILL: { role: manOrHole('W2', 'FB', 'S4'), align: onReceiver('W2', 1, 5) },
+    ...COVER1_BACKS,
   },
   'cover-2': {
     DE_S: { role: RUSH },
@@ -31,7 +42,7 @@ export const a353: Record<string, Record<string, Assignment>> = {
     SPUR: { role: zone('deepHalf', 'S'), align: onReceiver('S2', 1, 12), hybrid: true },
     FS: { role: zone('deepHalf', 'W'), align: onReceiver('W2', 1, 12) },
   },
-  'cover-3': {
+  'cover-3-sky': {
     DE_S: { role: RUSH },
     NT: { role: RUSH },
     DE_W: { role: RUSH },
@@ -43,6 +54,28 @@ export const a353: Record<string, Record<string, Assignment>> = {
     CB_S: { role: zone('deepThird', 'S'), align: onReceiver('S1', 1, 7) },
     CB_W: { role: zone('deepThird', 'W'), align: onReceiver('W1', 1, 7) },
     FS: { role: zone('deepThird', 'M'), align: overBall(0, 13) },
+  },
+  'cover-3-buzz': {
+    DE_S: { role: RUSH },
+    NT: { role: RUSH },
+    DE_W: { role: RUSH },
+    JACK: { role: RUSH },
+    SPUR: { role: zone('hookCurl', 'S'), align: overBall(4.5, 8, 'S'), hybrid: true },
+    SAM: { role: zone('curlFlat', 'S'), align: apex('S', 5) },
+    MIKE: { role: zone('hookCurl', 'W') },
+    WILL: { role: zone('curlFlat', 'W'), align: apex('W', 5) },
+    ...THIRDS,
+  },
+  'cover-3-cloud': {
+    DE_S: { role: RUSH },
+    NT: { role: RUSH },
+    DE_W: { role: RUSH },
+    JACK: { role: RUSH },
+    SPUR: { role: zone('deepThird', 'S'), align: onReceiver('S2', 1, 12), hybrid: true },
+    SAM: { role: zone('hookCurl', 'S') },
+    MIKE: { role: zone('hookCurl', 'W') },
+    WILL: { role: zone('curlFlat', 'W'), align: apex('W', 5) },
+    ...CLOUD,
   },
   'cover-4': {
     DE_S: { role: RUSH },

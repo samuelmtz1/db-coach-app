@@ -10,7 +10,7 @@ test('respaldo: exportar, borrar todo e importar deja la Pizarra igual', async (
   const download = page.waitForEvent('download')
   await button(page, 'Exportar respaldo').click()
   const file = await (await download).path()
-  expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ app: 'db-coach', schemaVersion: 1 })
+  expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ app: 'db-coach', schemaVersion: 2 })
 
   await button(page, 'Borrar todo lo guardado').click()
   await button(page, 'Borrar todo').click()

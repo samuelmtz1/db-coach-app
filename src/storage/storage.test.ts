@@ -5,8 +5,15 @@ import v140 from './__fixtures__/v1.4.0.json'
 
 // Frontera: lo que hay en localStorage al abrir → qué abre la app y qué queda guardado.
 
-const BOARD = 'db-coach:whiteboard'
-const VERIFY = 'db-coach:verify'
+const BOARD = 'db-coach:whiteboard:v2'
+const VERIFY = 'db-coach:verify:v2'
+// Las llaves que escribieron las versiones hasta la 1.4.1.
+const OLD_BOARD = 'db-coach:whiteboard'
+const OLD_VERIFY = 'db-coach:verify'
+
+/** Las marcas de Cover 3 en 4-3-4 pasan a Sky; lo demás queda igual. */
+const renamed = (rows: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(rows).map(([k, v]) => [k === '4-3-4|cover-3' ? '4-3-4|cover-3-sky' : k, v]))
 
 interface FakeOptions {
   /** Como Safari con los datos bloqueados: hasta leer lanza SecurityError. */
@@ -57,15 +64,15 @@ describe('abre lo que guardó la v1.3.0', () => {
   it('Whiteboard: jugadores, rutas, trazos y configuración', async () => {
     openWith(v130)
     const s = (await board()).getState()
-    expect(s.doc).toEqual(v130[BOARD].state.doc)
-    expect(s.ui).toEqual(v130[BOARD].state.ui)
+    expect(s.doc).toEqual(v130[OLD_BOARD].state.doc)
+    expect(s.ui).toEqual(v130[OLD_BOARD].state.ui)
   })
 
   it('Verificar: todas las marcas y notas', async () => {
     openWith(v130)
     const s = (await verify()).getState()
-    expect(s.rows).toEqual(v130[VERIFY].state.rows)
-    expect(s.notes).toEqual(v130[VERIFY].state.notes)
+    expect(s.rows).toEqual(v130[OLD_VERIFY].state.rows)
+    expect(s.notes).toEqual(v130[OLD_VERIFY].state.notes)
     expect([s.frontId, s.coverageId]).toEqual(['4-3-4', 'cover-2'])
   })
 })
@@ -74,17 +81,17 @@ describe('abre lo que guardó la v1.3.1', () => {
   it('Whiteboard y Verificar', async () => {
     openWith(v131)
     const b = (await board()).getState()
-    expect(b.doc).toEqual(v131[BOARD].state.doc)
-    expect(b.ui).toEqual(v131[BOARD].state.ui)
+    expect(b.doc).toEqual(v131[OLD_BOARD].state.doc)
+    expect(b.ui).toEqual({ ...v131[OLD_BOARD].state.ui, coverageId: 'cover-3-sky' })
     const v = (await verify()).getState()
-    expect(v.rows).toEqual(v131[VERIFY].state.rows)
-    expect(v.notes).toEqual(v131[VERIFY].state.notes)
+    expect(v.rows).toEqual(renamed(v131[OLD_VERIFY].state.rows))
+    expect(v.notes).toEqual(renamed(v131[OLD_VERIFY].state.notes))
   })
 
   it('Coberturas y Comparar', async () => {
     openWith(v131)
     expect((await import('../store/fieldStore')).useLabStore.getState()).toMatchObject(v131['db-coach:lab'].state)
-    expect((await import('../store/compareStore')).useCompareStore.getState()).toMatchObject(v131['db-coach:compare'].state)
+    expect((await import('../store/compareStore')).useCompareStore.getState()).toMatchObject({ ...v131['db-coach:compare'].state, coverageId: 'cover-3-sky' })
   })
 })
 
@@ -92,7 +99,8 @@ describe('abre lo que guardó la v1.4.0', () => {
   it('Pizarra volteada, con los dos equipos movidos después del snap', async () => {
     openWith(v140)
     const s = (await board()).getState()
-    expect(s.doc).toEqual(v140[BOARD].state.doc)
+    const saved = v140[OLD_BOARD].state.doc
+    expect(s.doc).toEqual({ ...saved, defense: { ...saved.defense, coverageId: 'cover-3-sky' } })
     expect(s.doc.flipped).toBe(true)
     expect(Object.keys(s.doc.defense!.post)).toEqual(['FS'])
     expect(Object.keys(s.doc.offensePost!)).toEqual(['X'])
@@ -103,39 +111,44 @@ describe('abre lo que guardó la v1.4.0', () => {
     const { useLabStore, usePresentStore } = await import('../store/fieldStore')
     expect(useLabStore.getState()).toMatchObject(v140['db-coach:lab'].state)
     expect(usePresentStore.getState()).toMatchObject(v140['db-coach:present'].state)
-    expect((await verify()).getState().rows).toEqual(v140[VERIFY].state.rows)
-    expect((await import('../store/quizStore')).useQuizStore.getState().setup).toEqual(v140['db-coach:quiz'].state.setup)
+    expect((await verify()).getState().rows).toEqual(renamed(v140[OLD_VERIFY].state.rows))
+    expect((await import('../store/quizStore')).useQuizStore.getState().setup).toMatchObject({
+      ...v140['db-coach:quiz'].state.setup,
+      covers: ['cover-0', 'cover-2', 'cover-3-sky', 'cover-4', 'cover-6'],
+      // Las mismas seis, en el orden de hoy.
+      formations: ['shotgun-2x2', 'shotgun-3x1', 'trips', 'bunch', 'empty', 'pro-i'],
+    })
   })
 })
 
 describe('ids que esta versión no conoce', () => {
   it('Whiteboard abre con el frente y el cover iniciales, y conserva la jugada', async () => {
     const saved = clone(v130)
-    saved[BOARD].state.ui.frontId = '2-4-5'
-    saved[BOARD].state.ui.coverageId = 'cover-3-sky'
+    saved[OLD_BOARD].state.ui.frontId = '2-4-5'
+    saved[OLD_BOARD].state.ui.coverageId = 'tampa-2'
     openWith(saved)
     const s = (await board()).getState()
-    expect([s.ui.frontId, s.ui.coverageId]).toEqual(['4-3-4', 'cover-3'])
-    expect(s.doc).toEqual(v130[BOARD].state.doc)
+    expect([s.ui.frontId, s.ui.coverageId]).toEqual(['4-3-4', 'cover-3-sky'])
+    expect(s.doc).toEqual(v130[OLD_BOARD].state.doc)
   })
 
   it('Verificar abre en la combinación inicial y no pierde marcas de combinaciones que no conoce', async () => {
     const saved = clone(v130) as typeof v130 & Record<string, unknown>
-    saved[VERIFY].state.coverageId = 'cover-1'
-    const rows = saved[VERIFY].state.rows as Record<string, unknown>
-    rows['4-3-4|cover-1'] = clone(rows['4-3-4|cover-0'])
+    saved[OLD_VERIFY].state.coverageId = 'tampa-2'
+    const rows = saved[OLD_VERIFY].state.rows as Record<string, unknown>
+    rows['4-3-4|tampa-2'] = clone(rows['4-3-4|cover-0'])
     openWith(saved)
     const s = (await verify()).getState()
-    expect([s.frontId, s.coverageId]).toEqual(['4-3-4', 'cover-3'])
-    expect(Object.keys(s.rows)).toContain('4-3-4|cover-1')
+    expect([s.frontId, s.coverageId]).toEqual(['4-3-4', 'cover-3-sky'])
+    expect(Object.keys(s.rows)).toContain('4-3-4|tampa-2')
   })
 })
 
 describe('guardado dañado', () => {
   const damaged: [string, unknown][] = [
-    ['texto cortado', JSON.stringify(v130[BOARD]).slice(0, 400)],
-    ['un formato de otra versión', { state: v130[BOARD].state, version: 7 }],
-    ['un jugador sin posición', { version: 1, state: { ...v130[BOARD].state, doc: { ...v130[BOARD].state.doc, players: [{ id: 'X' }] } } }],
+    ['texto cortado', JSON.stringify(v130[OLD_BOARD]).slice(0, 400)],
+    ['un formato de otra versión', { state: v130[OLD_BOARD].state, version: 7 }],
+    ['un jugador sin posición', { version: 1, state: { ...v130[OLD_BOARD].state, doc: { ...v130[OLD_BOARD].state.doc, players: [{ id: 'X' }] } } }],
   ]
   for (const [name, value] of damaged) {
     it(`Whiteboard con ${name}: abre una pizarra nueva y el original queda aparte, también después de tocar algo`, async () => {
@@ -153,12 +166,12 @@ describe('guardado dañado', () => {
 
   it('Verificar con una marca dañada: conserva las demás y guarda el original aparte', async () => {
     const saved = clone(v130)
-    ;(saved[VERIFY].state.rows['4-3-4|cover-2'] as Record<string, unknown>).MIKE = { status: 'ok' }
-    const data = openWith(saved)
+    ;(saved[OLD_VERIFY].state.rows['4-3-4|cover-2'] as Record<string, unknown>).MIKE = { status: 'ok' }
+    const data = openWith({ [VERIFY]: saved[OLD_VERIFY] })
     const original = data.get(VERIFY)
     const s = (await verify()).getState()
     expect(Object.keys(s.rows['4-3-4|cover-2'])).toHaveLength(10)
-    expect(s.rows['4-3-4|cover-0']).toEqual(v130[VERIFY].state.rows['4-3-4|cover-0'])
+    expect(s.rows['4-3-4|cover-0']).toEqual(v130[OLD_VERIFY].state.rows['4-3-4|cover-0'])
     expect(data.get(`${VERIFY}:original`)).toBe(original)
   })
 
@@ -170,7 +183,7 @@ describe('guardado dañado', () => {
   })
 
   it('si no hay espacio para la copia, no escribe encima del original', async () => {
-    const original = JSON.stringify(v130[BOARD]).slice(0, 400)
+    const original = JSON.stringify(v130[OLD_BOARD]).slice(0, 400)
     const data = openWith({ [BOARD]: original }, { quota: 500 })
     const store = await board()
     store.getState().setHash('L')
@@ -250,20 +263,20 @@ describe('recordar lo último', () => {
   })
 
   it('con ids desconocidos abren los valores iniciales', async () => {
-    const other = { frontId: '2-4-5', coverageId: 'cover-1', formationId: 'ace', hash: 'X' }
+    const other = { frontId: '2-4-5', coverageId: 'tampa-2', formationId: 'wildcat', hash: 'X' }
     openWith({
       'db-coach:lab': { version: 1, state: other },
-      'db-coach:compare': { version: 1, state: { ...other, dim: 'coverage', a: 'cover-1', b: 'cover-2' } },
+      'db-coach:compare': { version: 1, state: { ...other, dim: 'coverage', a: 'tampa-2', b: 'cover-2' } },
     })
-    const initial = { frontId: '4-3-4', coverageId: 'cover-3', formationId: 'shotgun-2x2', hash: 'M' }
+    const initial = { frontId: '4-3-4', coverageId: 'cover-3-sky', formationId: 'shotgun-2x2', hash: 'M' }
     expect((await lab()).getState()).toMatchObject(initial)
-    expect((await compare()).getState()).toMatchObject({ ...initial, dim: 'coverage', a: 'cover-3', b: 'cover-4' })
+    expect((await compare()).getState()).toMatchObject({ ...initial, dim: 'coverage', a: 'cover-3-sky', b: 'cover-3-buzz' })
   })
 
   it('con un guardado dañado abren los valores iniciales, sin aviso: se rehace con un toque', async () => {
     openWith({ 'db-coach:lab': '{mal', 'db-coach:compare': 'null' })
     expect((await lab()).getState().frontId).toBe('4-3-4')
-    expect((await compare()).getState()).toMatchObject({ dim: 'coverage', a: 'cover-3', b: 'cover-4' })
+    expect((await compare()).getState()).toMatchObject({ dim: 'coverage', a: 'cover-3-sky', b: 'cover-3-buzz' })
     const { useStorageStatus } = await import('./index')
     expect(useStorageStatus.getState().recovered).toEqual([])
   })
@@ -315,10 +328,10 @@ describe('jugadores movidos en Whiteboard', () => {
 
   it('un jugador movido a un lugar ilegible: la pizarra se trata como dañada y el original queda aparte', async () => {
     const saved = clone(v131) as typeof v131 & Record<string, { state: { doc: object } }>
-    Object.assign(saved[BOARD].state.doc, { offensePost: { X: { x: 'a' } } })
-    const data = openWith(saved)
+    Object.assign(saved[OLD_BOARD].state.doc, { offensePost: { X: { x: 'a' } } })
+    const data = openWith({ [BOARD]: saved[OLD_BOARD] })
     await board()
-    expect(data.get(`${BOARD}:original`)).toBe(JSON.stringify(saved[BOARD]))
+    expect(data.get(`${BOARD}:original`)).toBe(JSON.stringify(saved[OLD_BOARD]))
   })
 })
 
@@ -330,7 +343,7 @@ describe('Coberturas y Presentar', () => {
     lab.getState().move('Z', { x: 9, y: -1 })
     lab.getState().toggleAnswer()
     expect(JSON.parse(data.get('db-coach:lab')!).state).toEqual({
-      frontId: '4-3-4', coverageId: 'cover-3', formationId: 'trips', hash: 'M', flipped: true,
+      frontId: '4-3-4', coverageId: 'cover-3-sky', formationId: 'trips', hash: 'M', flipped: true,
     })
   })
 
@@ -453,13 +466,12 @@ describe('respaldo', () => {
   })
 
   it('T1: si la app se cerró a media importación, al abrir regresa lo anterior completo', async () => {
-    const original = JSON.stringify(v131[BOARD])
+    const original = JSON.stringify(v131[OLD_BOARD])
     const data = openWith({
-      ...v131,
       [BOARD]: '{"a medias',
       'db-coach:importing': { [BOARD]: original, [VERIFY]: null },
     })
-    expect((await board()).getState().doc).toEqual(v131[BOARD].state.doc)
+    expect((await board()).getState().doc).toEqual(v131[OLD_BOARD].state.doc)
     expect(data.get(BOARD)).toBe(original)
     expect(data.has(VERIFY)).toBe(false)
     expect(data.has('db-coach:importing')).toBe(false)
@@ -500,7 +512,7 @@ describe('respaldo', () => {
     it('de una versión más nueva: lo explica', async () => {
       openWith({})
       const { exportBackup, readBackup } = await backup()
-      const r = readBackup(change((b) => (b.schemaVersion = 2))(exportBackup(new Date())))
+      const r = readBackup(change((b) => (b.schemaVersion = 3))(exportBackup(new Date())))
       expect(r).toMatchObject({ ok: false, message: expect.stringContaining('versión más nueva') })
     })
   })
@@ -509,7 +521,7 @@ describe('respaldo', () => {
     const data = openWith({
       ...v131,
       'db-coach:verify:original': 'copia',
-      'db-coach:verify:original-2': 'copia',
+      'db-coach:verify:v2:original-2': 'copia',
       'db-coach-shipmas:verify': 'otra app',
       'db-coach:algo-nuevo': 'de otra versión',
       playbooks: 'otra app',
@@ -522,11 +534,11 @@ describe('respaldo', () => {
 
 describe('FAIL-05: dos ventanas abiertas', () => {
   it('la que quedó atrás carga lo nuevo en lugar de guardar encima', async () => {
-    const data = openWith(v131)
+    const data = openWith({ [BOARD]: v131[OLD_BOARD] })
     const mine = await board()
     const { followOtherWindows } = await import('.')
     followOtherWindows([mine])
-    const theirs = clone(v131[BOARD])
+    const theirs = clone(v131[OLD_BOARD])
     theirs.state.doc.formationId = 'bunch'
     data.set(BOARD, JSON.stringify(theirs))
 
@@ -537,5 +549,96 @@ describe('FAIL-05: dos ventanas abiertas', () => {
 
     mine.getState().setUi({ dashed: true })
     expect(JSON.parse(data.get(BOARD)!).state.ui.dashed).toBe(true)
+  })
+})
+
+describe('lo guardado hasta la v1.4.1 pasa a llaves nuevas', () => {
+  const mark = { status: 'ok' as const, note: '', snapshot: 'x', view: { formationId: 'trips', hash: 'L' as const } }
+  const old = (rows: object) => ({ version: 1, state: { frontId: '4-2-5', coverageId: 'cover-3', rows, notes: { '3-3-5|cover-3': { text: 'ojo', view: mark.view } } } })
+  const COMBOS = ['4-3-4', '3-4-4', '4-2-5', '3-3-5', '3-5-3', '5-3-3'].map((f) => `${f}|cover-3`)
+
+  it('las marcas de Cover 3 pasan a Buzz en 4-2-5 y 3-3-5, y a Sky en los demás', async () => {
+    openWith({ [OLD_VERIFY]: old(Object.fromEntries(COMBOS.map((c) => [c, { FS: { ...mark, note: c } }]))) })
+    const s = (await verify()).getState()
+    expect(Object.fromEntries(Object.entries(s.rows).map(([k, v]) => [k, v.FS.note]))).toEqual({
+      '4-3-4|cover-3-sky': '4-3-4|cover-3',
+      '3-4-4|cover-3-sky': '3-4-4|cover-3',
+      '4-2-5|cover-3-buzz': '4-2-5|cover-3',
+      '3-3-5|cover-3-buzz': '3-3-5|cover-3',
+      '3-5-3|cover-3-sky': '3-5-3|cover-3',
+      '5-3-3|cover-3-sky': '5-3-3|cover-3',
+    })
+    expect(Object.keys(s.notes)).toEqual(['3-3-5|cover-3-buzz'])
+    expect([s.frontId, s.coverageId]).toEqual(['4-2-5', 'cover-3-buzz'])
+  })
+
+  it('las llaves anteriores quedan idénticas, y abrir otra vez no duplica ni pisa lo nuevo', async () => {
+    const data = openWith(v140)
+    const before = [data.get(OLD_BOARD), data.get(OLD_VERIFY)]
+    ;(await board()).getState().loadFormation('bunch')
+    ;(await verify()).getState().mark('4-3-4|cover-1', 'FS', 'ok', 'x')
+    const rows = (await verify()).getState().rows
+    const again = reopen(data)
+    expect((await board()).getState().doc.formationId).toBe('bunch')
+    expect((await verify()).getState().rows).toEqual(rows)
+    expect([again.get(OLD_BOARD), again.get(OLD_VERIFY)]).toEqual(before)
+    expect([...again.keys()].filter((k) => k.includes('original'))).toEqual([])
+  })
+
+  it('se copia al abrir, una sola vez: si después se usa la versión vieja, lo nuevo no cambia', async () => {
+    const data = openWith(v131)
+    await board()
+    expect(data.has(BOARD)).toBe(true)
+    data.set(OLD_BOARD, JSON.stringify(v130[OLD_BOARD]))
+    reopen(data)
+    expect((await board()).getState().doc).toEqual(v131[OLD_BOARD].state.doc)
+  })
+
+  it('si lo viejo estaba dañado, avisa y no lo toca', async () => {
+    const data = openWith({ [OLD_BOARD]: '{cortado' })
+    const store = await board()
+    store.getState().loadFormation('bunch')
+    expect(data.get(OLD_BOARD)).toBe('{cortado')
+    expect(JSON.parse(data.get(BOARD)!).state.doc.formationId).toBe('bunch')
+    const { useStorageStatus } = await import('./index')
+    expect(useStorageStatus.getState().recovered).toEqual(['Whiteboard'])
+  })
+
+  it('Coberturas en 4-2-5 con Cover 3 abre en Buzz: la que ya se veía', async () => {
+    openWith({ 'db-coach:lab': { version: 1, state: { frontId: '4-2-5', coverageId: 'cover-3', formationId: 'trips', hash: 'L' } } })
+    expect((await lab()).getState()).toMatchObject({ frontId: '4-2-5', coverageId: 'cover-3-buzz', formationId: 'trips', hash: 'L' })
+  })
+
+  it('Comparar: un Cover 3 guardado en A o B pasa a su variante', async () => {
+    openWith({ 'db-coach:compare': { version: 1, state: { frontId: '4-2-5', coverageId: 'cover-3', formationId: 'trips', hash: 'L', dim: 'coverage', a: 'cover-3', b: 'cover-4' } } })
+    expect((await compare()).getState()).toMatchObject({ a: 'cover-3-buzz', b: 'cover-4' })
+  })
+
+  it('Quiz: Cover 3 pasa a la variante de los frentes elegidos, y lo nuevo empieza apagado', async () => {
+    const setup = { fronts: ['4-3-4', '4-2-5'], covers: ['cover-3', 'cover-6'], count: 10 }
+    openWith({ 'db-coach:quiz': { version: 1, state: { setup, run: null } } })
+    expect((await import('../store/quizStore')).useQuizStore.getState().setup.covers).toEqual(['cover-3-sky', 'cover-3-buzz', 'cover-6'])
+    vi.resetModules()
+    openWith({})
+    expect((await import('../store/quizStore')).useQuizStore.getState().setup.covers).toEqual(['cover-0', 'cover-2', 'cover-3-sky', 'cover-4', 'cover-6'])
+  })
+
+  it('un respaldo de la v1.4 se importa con las marcas en su variante', async () => {
+    openWith({})
+    const { readBackup, applyBackup } = await import('../features/backup/backup')
+    const file = {
+      app: 'db-coach', kind: 'respaldo', schemaVersion: 1, appVersion: '1.4.1', exportedAt: '2026-12-28T12:00:00.000Z',
+      stores: { whiteboard: v140[OLD_BOARD].state, verify: old({ '4-2-5|cover-3': { FS: mark } }).state },
+    }
+    const r = readBackup(JSON.stringify(file))
+    if (!r.ok) throw new Error(r.message)
+    expect(applyBackup(r.backup, 'replace')).toBe(true)
+    expect(Object.keys((await verify()).getState().rows)).toEqual(['4-2-5|cover-3-buzz'])
+    expect((await board()).getState().doc.defense!.coverageId).toBe('cover-3-sky')
+  })
+
+  it('el respaldo nuevo dice que es de otro formato: una app vieja lo rechaza', async () => {
+    openWith({})
+    expect(JSON.parse((await import('../features/backup/backup')).exportBackup(new Date())).schemaVersion).toBe(2)
   })
 })

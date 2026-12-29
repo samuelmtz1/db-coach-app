@@ -1,8 +1,8 @@
 import type { Assignment } from '../../engine/types'
-import { BLITZ, RUSH, apex, man, onReceiver, overBall, tech, zone } from '../roles'
+import { BLITZ, CLOUD, COVER1_BACKS, RUSH, THIRDS, apex, man, manOrHole, onReceiver, overBall, tech, zone } from '../roles'
 
 // 3-4-4: DE_S, NT, DE_W · SAM, MIKE, WILL, JACK · CB_S, CB_W, SS, FS
-// El 4º rusher es Jack (OLB weak). En Cover 3 se invierte: Sam rushea y Jack cae al curl/flat weak.
+// El 4º rusher es Jack (OLB weak). En Cover 3 Sky y Cloud se invierte: Sam rushea y Jack cae al curl/flat weak.
 export const a344: Record<string, Record<string, Assignment>> = {
   'cover-0': {
     DE_S: { role: RUSH },
@@ -15,7 +15,18 @@ export const a344: Record<string, Record<string, Assignment>> = {
     SS: { role: man('S2'), align: onReceiver('S2', -1, 5) },
     CB_S: { role: man('S1'), align: onReceiver('S1', -1, 5) },
     CB_W: { role: man('W1', 'S5'), align: onReceiver('W1', -1, 5) },
-    FS: { role: man('S3'), align: onReceiver('S3', -1, 6) },
+    FS: { role: man('S3', 'B3'), align: onReceiver('S3', -1, 6) },
+  },
+  'cover-1': {
+    DE_S: { role: RUSH },
+    NT: { role: RUSH },
+    DE_W: { role: RUSH },
+    JACK: { role: RUSH },
+    SS: { role: manOrHole('S2'), align: onReceiver('S2', 1, 5) },
+    SAM: { role: manOrHole('S3', 'B3'), align: onReceiver('S3', 1, 5) },
+    MIKE: { role: manOrHole('RB') },
+    WILL: { role: manOrHole('W2', 'FB', 'S4'), align: onReceiver('W2', 1, 5) },
+    ...COVER1_BACKS,
   },
   'cover-2': {
     DE_S: { role: RUSH },
@@ -30,7 +41,7 @@ export const a344: Record<string, Record<string, Assignment>> = {
     SS: { role: zone('deepHalf', 'S') },
     FS: { role: zone('deepHalf', 'W') },
   },
-  'cover-3': {
+  'cover-3-sky': {
     DE_S: { role: RUSH },
     NT: { role: RUSH },
     DE_W: { role: RUSH },
@@ -42,6 +53,28 @@ export const a344: Record<string, Record<string, Assignment>> = {
     CB_S: { role: zone('deepThird', 'S'), align: onReceiver('S1', 1, 7) },
     CB_W: { role: zone('deepThird', 'W'), align: onReceiver('W1', 1, 7) },
     FS: { role: zone('deepThird', 'M'), align: overBall(0, 13) },
+  },
+  'cover-3-buzz': {
+    DE_S: { role: RUSH },
+    NT: { role: RUSH },
+    DE_W: { role: RUSH },
+    JACK: { role: RUSH },
+    SAM: { role: zone('curlFlat', 'S'), align: apex('S', 5) },
+    SS: { role: zone('hookCurl', 'S'), align: overBall(4.5, 8, 'S') },
+    MIKE: { role: zone('hookCurl', 'W'), align: overBall(0, 5) },
+    WILL: { role: zone('curlFlat', 'W'), align: apex('W', 5) },
+    ...THIRDS,
+  },
+  'cover-3-cloud': {
+    DE_S: { role: RUSH },
+    NT: { role: RUSH },
+    DE_W: { role: RUSH },
+    SAM: { role: RUSH, align: tech(9, 'S') },
+    JACK: { role: zone('curlFlat', 'W') },
+    MIKE: { role: zone('hookCurl', 'S') },
+    WILL: { role: zone('hookCurl', 'W') },
+    SS: { role: zone('deepThird', 'S') },
+    ...CLOUD,
   },
   'cover-4': {
     DE_S: { role: RUSH },

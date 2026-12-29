@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Hash } from '../engine/types'
+import { currentCover } from '../data/coverages'
 import { INITIAL_SITUATION, isHash, sanitizeSituation } from '../features/shared/situation'
 import { KEYS, isRecord, savedState, type Cleaned } from '../storage'
 
@@ -25,8 +26,18 @@ export interface ComboNote {
   view: ViewRef
 }
 
-/** "4-3-4|cover-3" */
+/** "4-3-4|cover-2" */
 export const comboKey = (frontId: string, coverageId: string) => `${frontId}|${coverageId}`
+
+/** Las marcas de una combinación guardada con un cover de antes pasan a su id de hoy. */
+function currentCombos<T>(byCombo: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(byCombo).map(([key, value]) => {
+      const [frontId, coverageId] = key.split('|')
+      return [comboKey(frontId, String(currentCover(coverageId, frontId))), value]
+    }),
+  )
+}
 
 /** Qué renglones se ven en Verificar. */
 export interface VerifyFilters {
@@ -39,12 +50,15 @@ export interface VerifyFilters {
 interface VerifyState {
   frontId: string
   coverageId: string
+  /** Llave del ajuste que se revisa, o null si se ve un cover. No se guarda. */
+  adjustmentKey: string | null
   view: ViewRef
   /** No se guardan: al abrir la app siempre empiezan encendidos. */
   filters: VerifyFilters
   rows: Record<string, Record<string, RowCheck>>
   notes: Record<string, ComboNote>
   selectCombo: (frontId: string, coverageId: string) => void
+  selectAdjustment: (key: string | null) => void
   setView: (view: Partial<ViewRef>) => void
   setFilters: (filters: Partial<VerifyFilters>) => void
   /** Marca una fila. Tocar otra vez la misma marca la quita. */
@@ -84,7 +98,7 @@ export function cleanVerify(saved: unknown): Cleaned<SavedVerify> {
   for (const [combo, checks] of Object.entries(keep(saved.rows, isRecord))) rows[combo] = keep(checks, isRowCheck)
   const notes = keep(saved.notes, isComboNote)
   const { frontId, coverageId } = sanitizeSituation(saved)
-  return { state: { frontId, coverageId, rows, notes }, intact }
+  return { state: { frontId, coverageId, rows: currentCombos(rows), notes: currentCombos(notes) }, intact }
 }
 
 export const useVerifyStore = create<VerifyState>()(
@@ -92,11 +106,13 @@ export const useVerifyStore = create<VerifyState>()(
     (set) => ({
       frontId: INITIAL_SITUATION.frontId,
       coverageId: INITIAL_SITUATION.coverageId,
+      adjustmentKey: null,
       view: DEFAULT_VIEW,
       filters: { lbDb: true, baseFront: true },
       rows: {},
       notes: {},
-      selectCombo: (frontId, coverageId) => set({ frontId, coverageId }),
+      selectCombo: (frontId, coverageId) => set({ frontId, coverageId, adjustmentKey: null }),
+      selectAdjustment: (adjustmentKey) => set({ adjustmentKey }),
       setView: (view) => set((s) => ({ view: { ...s.view, ...view } })),
       setFilters: (filters) => set((s) => ({ filters: { ...s.filters, ...filters } })),
       mark: (key, defenderId, status, snapshot) =>

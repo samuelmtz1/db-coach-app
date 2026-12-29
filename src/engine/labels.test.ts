@@ -10,6 +10,7 @@ import type { Hash } from './types'
 
 /** Ancho real en yardas, medido en Chrome con Barlow Condensed 700 a 0.95 yd (2026-12-28). */
 const WIDTH: Record<string, number> = {
+  'Deep Middle': 4.08,
   'Deep 1/3': 2.97,
   'Deep 1/3 Strong': 5.43,
   'Deep 1/3 Weak': 5.03,
@@ -33,7 +34,7 @@ const HEIGHT = 0.95
 describe('nombres de zona', () => {
   for (const front of FRONTS) {
     for (const c of COVERAGES.filter((x) => x.id !== 'cover-0')) {
-      it(`${front.name} + ${c.name}: ninguno tapa a un jugador ni a otro nombre, en 6 formaciones × 3 hashes`, () => {
+      it(`${front.name} + ${c.name}: ninguno tapa a un jugador ni a otro nombre, en cada formación × 3 hashes`, () => {
         for (const formation of FORMATIONS) {
           for (const hash of ['L', 'M', 'R'] as Hash[]) {
             const where = `${formation.name} hash ${hash}`

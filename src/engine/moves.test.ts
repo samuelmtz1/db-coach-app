@@ -13,27 +13,27 @@ const off = (s: ReturnType<typeof snap>, id: string) => s.offense.find((p) => p.
 
 describe('mover antes del snap', () => {
   it('un defensor: cambia su alineación, no su responsabilidad ni su lugar después del snap', () => {
-    const base = def(snap('cover-3'), 'SS')
-    const s = snap('cover-3', { pre: { SS: { x: 30, y: 10 } } })
+    const base = def(snap('cover-3-sky'), 'SS')
+    const s = snap('cover-3-sky', { pre: { SS: { x: 30, y: 10 } } })
     expect(def(s, 'SS')).toMatchObject({ pre: { x: 30, y: 10 }, auto: base.pre, moved: true, roleLabel: base.roleLabel, spot: base.spot })
     expect(s.defense.filter((d) => d.moved).map((d) => d.id)).toEqual(['SS'])
   })
 
   it('un rusher rushea desde donde lo pusieron', () => {
-    const de = def(snap('cover-3', { pre: { DE_S: { x: 40, y: 3 } } }), 'DE_S')
+    const de = def(snap('cover-3-sky', { pre: { DE_S: { x: 40, y: 3 } } }), 'DE_S')
     expect(de.spot).toEqual({ x: 40, y: 3 })
     expect(Math.hypot(de.post.x - 40, de.post.y - 3)).toBeCloseTo(3, 5)
   })
 
   it('un receptor: la defensa se ajusta a su nuevo lugar', () => {
-    const base = snap('cover-3')
-    const s = snap('cover-3', { pre: { Z: { x: 40, y: -1 } } })
+    const base = snap('cover-3-sky')
+    const s = snap('cover-3-sky', { pre: { Z: { x: 40, y: -1 } } })
     expect(off(s, 'Z').pos).toEqual({ x: 40, y: -1 })
     expect(def(base, 'CB_S').pre.x - def(s, 'CB_S').pre.x).toBeGreaterThan(5)
   })
 
   it('el RB abierto cuenta como receptor: cambia la strength', () => {
-    const s = snap('cover-3', { pre: { RB: { x: 3, y: -1 } } })
+    const s = snap('cover-3-sky', { pre: { RB: { x: 3, y: -1 } } })
     expect(s.strength).toBe('L')
     expect(off(s, 'RB').backfield).toBe(false)
   })
@@ -41,8 +41,8 @@ describe('mover antes del snap', () => {
 
 describe('mover después del snap', () => {
   it('un defensor queda donde lo ponen y conserva el lugar correcto de su drop', () => {
-    const base = def(snap('cover-3'), 'FS')
-    const s = snap('cover-3', { post: { FS: { x: 40, y: 8 } } })
+    const base = def(snap('cover-3-sky'), 'FS')
+    const s = snap('cover-3-sky', { post: { FS: { x: 40, y: 8 } } })
     expect(def(s, 'FS')).toMatchObject({ spot: { x: 40, y: 8 }, post: base.post, pre: base.pre, movedPost: true })
   })
 
@@ -62,7 +62,7 @@ describe('mover después del snap', () => {
 })
 
 describe('ventanas', () => {
-  const window = (id: string, to: { x: number; y: number }, cover = 'cover-3') => def(snap(cover, { post: { [id]: to } }), id).window
+  const window = (id: string, to: { x: number; y: number }, cover = 'cover-3-sky') => def(snap(cover, { post: { [id]: to } }), id).window
 
   it('el FS de Cover 3 que muerde hacia adelante o hacia un lado abre el centro', () => {
     expect(window('FS', { x: 26.7, y: 6 })).toBe(true)
@@ -79,7 +79,7 @@ describe('ventanas', () => {
   })
 
   it('moverlo antes del snap no abre una ventana: después del snap llega a su lugar', () => {
-    expect(def(snap('cover-3', { pre: { FS: { x: 45, y: 3 } } }), 'FS').window).toBe(false)
+    expect(def(snap('cover-3-sky', { pre: { FS: { x: 45, y: 3 } } }), 'FS').window).toBe(false)
   })
 })
 

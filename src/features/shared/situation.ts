@@ -1,6 +1,6 @@
 import { mirrorFormation } from '../../engine/strength'
 import type { Formation, Hash } from '../../engine/types'
-import { COVERAGES } from '../../data/coverages'
+import { COVERAGES, currentCover } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import { isRecord } from '../../storage'
@@ -13,11 +13,13 @@ export interface Situation {
   hash: Hash
   /** La formación hacia el otro lado. Si falta, como viene en los datos (receptores o TE a la derecha). */
   flipped?: boolean
+  /** Con el ajuste contra Trips o Bunch, si esa formación lo tiene. Si falta, en Base. */
+  adjusted?: boolean
 }
 
 export const INITIAL_SITUATION: Situation = {
   frontId: '4-3-4',
-  coverageId: 'cover-3',
+  coverageId: 'cover-3-sky',
   formationId: 'shotgun-2x2',
   hash: 'M',
 }
@@ -33,22 +35,25 @@ const known = (list: { id: string; available: boolean }[], id: unknown, initial:
  */
 export function sanitizeSituation(saved: unknown): Situation {
   const s = isRecord(saved) ? saved : {}
+  const frontId = known(FRONTS, s.frontId, INITIAL_SITUATION.frontId)
   return {
-    frontId: known(FRONTS, s.frontId, INITIAL_SITUATION.frontId),
-    coverageId: known(COVERAGES, s.coverageId, INITIAL_SITUATION.coverageId),
+    frontId,
+    coverageId: known(COVERAGES, currentCover(s.coverageId, frontId), INITIAL_SITUATION.coverageId),
     formationId: known(FORMATIONS, s.formationId, INITIAL_SITUATION.formationId),
     hash: isHash(s.hash) ? s.hash : INITIAL_SITUATION.hash,
     ...(s.flipped === true ? { flipped: true } : {}),
+    ...(s.adjusted === true ? { adjusted: true } : {}),
   }
 }
 
 /** Solo los campos de la situación, para guardarla o copiarla de un lugar a otro. */
-export const pickSituation = ({ frontId, coverageId, formationId, hash, flipped }: Situation): Situation => ({
+export const pickSituation = ({ frontId, coverageId, formationId, hash, flipped, adjusted }: Situation): Situation => ({
   frontId,
   coverageId,
   formationId,
   hash,
   flipped,
+  adjusted,
 })
 
 /** La formación que se dibuja, ya hacia su lado. */

@@ -2,17 +2,14 @@ import { useEffect, useState } from 'react'
 import { tvButton, tvPrimaryButton } from '../../components/ui/buttons'
 import { concealSnapshot } from '../../engine/conceal'
 import type { Phase } from '../../engine/types'
-import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import { defenderName } from '../../data/positions'
 import { useQuizStore, type QuizRun } from '../../store/quizStore'
 import { Diagram } from '../coverage-lab/Diagram'
 import { WakeLockNotice } from '../present/WakeLockNotice'
-import { answerName, isCorrect, questionText } from './answers'
+import { answerName, coverName, isCorrect, questionText } from './answers'
 import type { QuizItem } from './pool'
-
-const coverName = (id: string) => COVERAGES.find((c) => c.id === id)!.name
 
 export function QuizQuestion({ run, item }: { run: QuizRun; item: QuizItem }) {
   const { mark, undo, point, next, pause } = useQuizStore.getState()
@@ -79,7 +76,7 @@ export function QuizQuestion({ run, item }: { run: QuizRun; item: QuizItem }) {
           <div
             role="group"
             aria-label="Respuesta del grupo"
-            className={`grid gap-2 ${item.kind === 'cover' ? 'auto-cols-fr grid-flow-col' : 'grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none'}`}
+            className={`grid gap-2 ${item.kind === 'cover' ? (item.options.length > 5 ? 'grid-cols-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none' : 'auto-cols-fr grid-flow-col') : 'grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none'}`}
           >
             {item.options.map((o) => {
               const right = revealed && item.answers.includes(o)

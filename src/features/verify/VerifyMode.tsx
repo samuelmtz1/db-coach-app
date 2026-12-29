@@ -1,27 +1,32 @@
 import { useState } from 'react'
+import { SegmentedSwitch } from '../../components/ui/SegmentedSwitch'
 import { SnapToggle } from '../../components/ui/SnapToggle'
 import { alignDefense } from '../../engine/align'
 import type { Formation, Hash, Phase } from '../../engine/types'
 import { ASSIGNMENTS } from '../../data/assignments'
 import { COVERAGES } from '../../data/coverages'
-import { FORMATIONS, VERIFY_FORMATION_ID } from '../../data/formations'
+import { VERIFY_FORMATION_ID } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import { FIELD_COLORS, colorFor } from '../../data/theme'
 import { useLabStore } from '../../store/fieldStore'
 import { comboKey, useVerifyStore } from '../../store/verifyStore'
 import { Diagram } from '../coverage-lab/Diagram'
 import { HASH_OPTIONS } from '../shared/options'
-import { BASE_FRONT, buildChecklist, buildSummary, comboProgress, filterChecklist, rowState, type ChecklistRow, type Combo, type Progress } from './checklist'
+import { BASE_FRONT, buildAdjustmentChecklist, buildChecklist, buildSummary, comboProgress, filterChecklist, formationsFor, rowState, type ChecklistRow, type Combo, type Progress } from './checklist'
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
-/** El contenido no cambia mientras corre la app: las 30 tablas se calculan una vez. */
+/** El contenido no cambia mientras corre la app: las tablas se calculan una vez. */
 const COMBOS = buildChecklist()
+const ADJUSTMENT_LIST = buildAdjustmentChecklist()
+const EVERYTHING = [...COMBOS, ...ADJUSTMENT_LIST]
 
 export function VerifyMode() {
   const v = useVerifyStore()
   const combos = filterChecklist(COMBOS, v.filters)
-  const combo = 
+  const reviewing = ADJUSTMENT_LIST.find((c) => c.key === v.adjustmentKey)
+  const combo =
+    reviewing ??
     combos.find((c) => c.key === comboKey(v.filters.baseFront ? BASE_FRONT.id : v.frontId, v.coverageId)) ?? combos[0]
   const checks = v.rows[combo.key]
   const progress = comboProgress(combo, checks)
@@ -30,12 +35,15 @@ export function VerifyMode() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [copy, setCopy] = useState<CopyStatus>('idle')
 
-  const formation = FORMATIONS.find((f) => f.id === v.view.formationId) ?? FORMATIONS[0]
+  // Un ajuste solo se ve contra las formaciones que lo piden.
+  const formations = formationsFor(combo)
+  const formation = formations.find((f) => f.id === v.view.formationId) ?? formations.find((f) => f.id === combo.adjustment?.when) ?? formations[0]
   const snap = diagramFor(combo, formation, v.view.hash)
 
   // El resumen incluye todas las marcas, también las que el filtro oculta.
-  const summary = buildSummary(COMBOS, v.rows, v.notes, __APP_VERSION__)
-  const reviewed = combos.filter((c) => {
+  const summary = buildSummary(EVERYTHING, v.rows, v.notes, __APP_VERSION__)
+  const list = reviewing ? ADJUSTMENT_LIST : combos
+  const reviewed = list.filter((c) => {
     const p = comboProgress(c, v.rows[c.key])
     return p.total > 0 && p.pending === 0
   }).length
@@ -68,6 +76,7 @@ export function VerifyMode() {
       formationId: formation.id,
       hash: v.view.hash,
       flipped: undefined,
+      adjusted: combo.adjustment ? true : undefined,
     })
   }
 
@@ -75,7 +84,8 @@ export function VerifyMode() {
     const st = rowState(r, checks?.[r.id])
     return st === 'pending' || st === 'changed'
   })
-  const isDefaultView = formation.id === VERIFY_FORMATION_ID && v.view.hash === 'M'
+  const valuesWith = combo.adjustment ? (combo.adjustment.when === 'trips' ? 'Trips' : 'Bunch') : 'Shotgun 2x2'
+  const isDefaultView = formation.id === (combo.adjustment?.when ?? VERIFY_FORMATION_ID) && v.view.hash === 'M'
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:gap-6">
@@ -83,27 +93,57 @@ export function VerifyMode() {
         <section aria-labelledby="matrix-title" className="rounded-lg border border-line bg-panel p-4">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="matrix-title" className="font-display text-xl font-bold">
-              Combinaciones
+              {reviewing ? 'Ajustes' : 'Combinaciones'}
             </h2>
             <p className="text-sm text-muted">
-              <span className="font-semibold text-text">{reviewed}</span> de {combos.length} revisadas
+              <span className="font-semibold text-text">{reviewed}</span> de {list.length} {reviewing ? 'revisados' : 'revisadas'}
             </p>
           </div>
-          <div role="group" aria-label="Filtros" className="mb-2 grid grid-cols-2 gap-1.5">
-            <FilterButton active={v.filters.lbDb} onClick={() => v.setFilters({ lbDb: !v.filters.lbDb })}>
-              Solo LB y DB
-            </FilterButton>
-            <FilterButton active={v.filters.baseFront} onClick={() => v.setFilters({ baseFront: !v.filters.baseFront })}>
-              {`Solo ${BASE_FRONT.name}`}
-            </FilterButton>
+          <div className="mb-3">
+            <SegmentedSwitch
+              label="Qué se revisa"
+              value={reviewing ? 'Ajustes' : 'Covers'}
+              onChange={(part) => v.selectAdjustment(part === 'Ajustes' ? ADJUSTMENT_LIST[0].key : null)}
+              options={['Covers', 'Ajustes']}
+            />
           </div>
-          <p className="mb-3 text-sm text-muted" aria-live="polite">
-            {filtered
-              ? `Con filtro: ves ${rowCount(combos)} de ${rowCount(COMBOS)} renglones. El resumen incluye todas tus marcas.`
-              : `Sin filtro: ves los ${rowCount(COMBOS)} renglones.`}
-          </p>
-          <Matrix combos={combos} current={combo.key} />
-          <p className="mt-2 text-xs text-muted">✔ todo OK · ✘ con correcciones · 4/{combo.rows.length} en progreso</p>
+          {!reviewing && (
+            <>
+              <div role="group" aria-label="Filtros" className="mb-2 grid grid-cols-2 gap-1.5">
+                <FilterButton active={v.filters.lbDb} onClick={() => v.setFilters({ lbDb: !v.filters.lbDb })}>
+                  Solo LB y DB
+                </FilterButton>
+                <FilterButton active={v.filters.baseFront} onClick={() => v.setFilters({ baseFront: !v.filters.baseFront })}>
+                  {`Solo ${BASE_FRONT.name}`}
+                </FilterButton>
+              </div>
+              <p className="mb-3 text-sm text-muted" aria-live="polite">
+                {filtered
+                  ? `Con filtro: ves ${rowCount(combos)} de ${rowCount(COMBOS)} renglones. El resumen incluye todas tus marcas.`
+                  : `Sin filtro: ves los ${rowCount(COMBOS)} renglones.`}
+              </p>
+            </>
+          )}
+          {reviewing ? (
+            <StatusGrid
+              columns="grid-cols-2"
+              items={ADJUSTMENT_LIST}
+              current={combo.key}
+              nameOf={(c) => c.title.replaceAll('Cover ', 'C').replace('contra', 'vs')}
+              onPick={(c) => v.selectAdjustment(c.key)}
+            />
+          ) : v.filters.baseFront ? (
+            <StatusGrid
+              columns="grid-cols-4"
+              items={combos}
+              current={combo.key}
+              nameOf={(c) => c.coverage.name.replace('Cover ', 'C')}
+              onPick={(c) => v.selectCombo(c.front.id, c.coverage.id)}
+            />
+          ) : (
+            <Matrix combos={combos} current={combo.key} />
+          )}
+          <p className="mt-2 text-xs text-muted">✔ todo OK · ✘ con correcciones · 2/{combo.rows.length} en progreso</p>
 
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -151,7 +191,7 @@ export function VerifyMode() {
                 phase={phase}
                 selectedId={selectedId}
                 onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
-                label={`${combo.front.name} · ${combo.coverage.name} vs ${formation.name}, ${phase === 'pre' ? 'pre-snap' : 'post-snap'}`}
+                label={`${combo.front.name} · ${combo.coverage.name} vs ${formation.name}${combo.adjustment ? ', con ajuste' : ''}, ${phase === 'pre' ? 'pre-snap' : 'post-snap'}`}
               />
             </div>
           ) : (
@@ -167,7 +207,7 @@ export function VerifyMode() {
                 onChange={(e) => v.setView({ formationId: e.target.value })}
                 className="min-h-11 rounded-md border border-line bg-panel-2 px-2 font-display text-base font-semibold text-text"
               >
-                {FORMATIONS.map((f) => (
+                {formations.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.name}
                   </option>
@@ -192,7 +232,7 @@ export function VerifyMode() {
           </div>
           {!isDefaultView && (
             <p className="text-xs text-muted">
-              La lista sigue con Shotgun 2x2 al centro. Tus notas guardan que estabas viendo {formation.name}.
+              La lista sigue con {valuesWith} al centro. Tus notas guardan que estabas viendo {formation.name}.
             </p>
           )}
         </section>
@@ -202,11 +242,16 @@ export function VerifyMode() {
         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="combo-title" className="font-display text-2xl font-bold leading-tight sm:text-3xl">
-              {combo.front.name} · {combo.coverage.name}
+              {combo.adjustment ? combo.title : `${combo.front.name} · ${combo.coverage.name}`}
             </h2>
             <p className="text-sm text-muted">
-              Valores con Shotgun 2x2, balón al centro · <ProgressText p={progress} />
+              Valores con {valuesWith}, balón al centro · <ProgressText p={progress} />
             </p>
+            {combo.adjustment && (
+              <p className="mt-2 max-w-2xl">
+                {combo.adjustment.explain} <span className="text-muted">Vale para los 6 frentes; aquí se ve con {combo.front.name}.</span>
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -247,7 +292,7 @@ export function VerifyMode() {
         )}
 
         <label className="mt-4 grid gap-1 text-sm font-semibold text-muted">
-          Nota general de {combo.front.name} + {combo.coverage.name}
+          Nota general de {combo.title}
           <textarea
             value={v.notes[combo.key]?.text ?? ''}
             onChange={(e) => v.setComboNote(combo.key, e.target.value)}
@@ -264,7 +309,7 @@ export function VerifyMode() {
 
 function diagramFor(combo: Combo, formation: Formation, hash: Hash) {
   try {
-    return alignDefense(combo.front, combo.coverage.id, ASSIGNMENTS[combo.front.id]?.[combo.coverage.id], formation, hash)
+    return alignDefense(combo.front, combo.coverage.id, ASSIGNMENTS[combo.front.id]?.[combo.coverage.id], formation, hash, {}, () => combo.adjustment)
   } catch {
     return null
   }
@@ -277,57 +322,91 @@ function ProgressText({ p }: { p: Progress }) {
   return <span className="text-text">{parts.join(' · ')}</span>
 }
 
+/** Estado de una lista, en palabras y en una marca corta. */
+function statusOf(p: Progress): { mark: string; text: string; tone: string } {
+  if (p.fix) return { mark: `✘ ${p.fix}`, text: `${p.fix} por corregir`, tone: 'bg-panel-2 text-[#ff8f8f]' }
+  if (p.total > 0 && p.pending === 0) return { mark: '✔', text: 'todo OK', tone: 'bg-panel-2 text-text' }
+  if (p.ok) return { mark: `${p.ok}/${p.total}`, text: `${p.ok} de ${p.total} OK`, tone: 'bg-ink text-muted' }
+  return { mark: '·', text: 'sin revisar', tone: 'bg-ink text-muted' }
+}
+
+interface StatusButtonProps {
+  combo: Combo
+  active: boolean
+  /** Nombre visible. En la matriz ya lo dicen el renglón y la columna. */
+  name?: string
+  onPick: () => void
+}
+
+function StatusButton({ combo, active, name, onPick }: StatusButtonProps) {
+  const checks = useVerifyStore((v) => v.rows[combo.key])
+  const { mark, text, tone } = statusOf(comboProgress(combo, checks))
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={`${name ?? combo.title}: ${text}`}
+      onClick={onPick}
+      className={[
+        'min-h-11 w-full rounded-md border px-1 font-display text-base font-bold tabular-nums transition-colors',
+        active ? 'border-accent ring-2 ring-accent' : 'border-line hover:border-muted active:bg-line',
+        tone,
+      ].join(' ')}
+    >
+      {name && <span className="block leading-tight text-text">{name}</span>}
+      <span className={name && 'block leading-tight'}>{mark}</span>
+    </button>
+  )
+}
+
+interface StatusGridProps {
+  /** Clase completa de la rejilla. */
+  columns: string
+  items: Combo[]
+  current: string
+  nameOf: (c: Combo) => string
+  onPick: (c: Combo) => void
+}
+
+function StatusGrid({ columns, items, current, nameOf, onPick }: StatusGridProps) {
+  return (
+    <div className={`grid gap-1.5 ${columns}`}>
+      {items.map((c) => (
+        <StatusButton key={c.key} combo={c} name={nameOf(c)} active={c.key === current} onPick={() => onPick(c)} />
+      ))}
+    </div>
+  )
+}
+
+/** Covers en renglones y frentes en columnas: así caben 8 covers sin achicar los botones. */
 function Matrix({ combos, current }: { combos: Combo[]; current: string }) {
-  const v = useVerifyStore()
+  const selectCombo = useVerifyStore((v) => v.selectCombo)
   return (
     <table className="w-full table-fixed border-separate border-spacing-1">
-      <caption className="sr-only">Estado de revisión por frente y cover</caption>
+      <caption className="sr-only">Estado de revisión por cover y frente</caption>
       <thead>
         <tr>
-          <th scope="col" className="w-[4.5rem]">
-            <span className="sr-only">Frente</span>
+          <th scope="col" className="w-14">
+            <span className="sr-only">Cover</span>
           </th>
-          {COVERAGES.map((c) => (
-            <th key={c.id} scope="col" className="font-display text-sm font-semibold text-muted">
-              {c.name.replace('Cover ', 'C')}
+          {FRONTS.map((f) => (
+            <th key={f.id} scope="col" className="font-display text-sm font-semibold text-muted">
+              {f.name}
             </th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {FRONTS.filter((f) => combos.some((c) => c.front.id === f.id)).map((f) => (
-          <tr key={f.id}>
-            <th scope="row" className="pr-1 text-left font-display text-base font-bold">
-              {f.name}
+        {COVERAGES.map((c) => (
+          <tr key={c.id}>
+            <th scope="row" className="pr-1 text-left font-display text-sm leading-tight font-bold">
+              {c.name.replace('Cover ', 'C')}
             </th>
-            {COVERAGES.map((c) => {
+            {FRONTS.map((f) => {
               const cb = combos.find((x) => x.key === comboKey(f.id, c.id))!
-              const p = comboProgress(cb, v.rows[cb.key])
-              const active = cb.key === current
-              const done = p.total > 0 && p.pending === 0
-              const text = p.fix ? `✘ ${p.fix}` : done ? '✔' : p.ok ? `${p.ok}/${p.total}` : '·'
-              const status = p.fix
-                ? `${p.fix} por corregir`
-                : done
-                  ? 'todo OK'
-                  : p.ok
-                    ? `${p.ok} de ${p.total} OK`
-                    : 'sin revisar'
               return (
-                <td key={c.id}>
-                  <button
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={`${f.name} + ${c.name}: ${status}`}
-                    onClick={() => v.selectCombo(f.id, c.id)}
-                    className={[
-                      'min-h-11 w-full rounded-md border font-display text-base font-bold tabular-nums transition-colors',
-                      active ? 'border-accent ring-2 ring-accent' : 'border-line hover:border-muted active:bg-line',
-                      p.fix ? 'bg-panel-2 text-[#ff8f8f]' : done ? 'bg-panel-2 text-text' : 'bg-ink text-muted',
-                    ].join(' ')}
-                  >
-                    {text}
-                  </button>
+                <td key={f.id}>
+                  <StatusButton combo={cb} active={cb.key === current} onPick={() => selectCombo(f.id, c.id)} />
                 </td>
               )
             })}
@@ -386,6 +465,7 @@ function Row({ row, comboKey: key, selected, onSelect }: RowProps) {
             <span className="block text-sm text-muted">
               {row.alignLabel} · {row.depth} yd
             </span>
+            {row.note && <span className="mt-1 block leading-snug">{row.note}</span>}
           </span>
         </button>
         <div role="group" aria-label={`Revisión de ${row.name}`} className="flex gap-1.5">
