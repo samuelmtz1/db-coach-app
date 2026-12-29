@@ -43,6 +43,8 @@ export interface Formation {
   id: string
   name: string
   available: boolean
+  /** Igual de los dos lados: no se voltea. */
+  symmetric?: boolean
   players: OffensivePlayer[]
 }
 
@@ -129,8 +131,14 @@ export interface Coverage {
   available: boolean
 }
 
-/** Posiciones pre-snap movidas a mano: id del defensor → punto. */
+/** Jugadores puestos a mano: id → punto. */
 export type Overrides = Record<string, Point>
+
+/** Lo que movió el coach en cada momento. Ofensiva y defensa no repiten ids. */
+export interface Moves {
+  pre?: Overrides
+  post?: Overrides
+}
 
 /** frente → cover → id del jugador del frente → asignación */
 export type AssignmentMatrix = Record<string, Record<string, Record<string, Assignment>>>
@@ -141,6 +149,8 @@ export interface ResolvedOffense {
   id: string
   label: string
   pos: Point
+  /** Dónde está después del snap, si lo movieron. */
+  post?: Point
   eligible: boolean
   backfield: boolean
   lineman: boolean
@@ -167,7 +177,13 @@ export interface ResolvedDefender {
   /** Alineación que da la regla, sin override. */
   auto: Point
   moved: boolean
+  /** A dónde lo manda su responsabilidad: el drop de su zona o hacia donde presiona. */
   post: Point
+  /** Dónde se dibuja después del snap: en su lugar, o donde lo pusieron a mano. */
+  spot: Point
+  movedPost: boolean
+  /** Su zona se quedó sola porque lo movieron fuera de ella. */
+  window: boolean
   kind: RoleKind
   roleLabel: string
   /** Regla de alineación en palabras: "Apex strong", "Sobre el #1 weak, 1 yd por fuera"... */
@@ -184,4 +200,11 @@ export interface DefenseSnapshot {
   strengthReason: string
   offense: ResolvedOffense[]
   defense: ResolvedDefender[]
+}
+
+/** Un defensor con la respuesta oculta: solo su puesto y dónde se para. */
+export type HiddenDefender = Pick<ResolvedDefender, 'id' | 'pos' | 'group' | 'pre' | 'auto' | 'moved'>
+
+export interface HiddenSnapshot extends Omit<DefenseSnapshot, 'defense'> {
+  defense: HiddenDefender[]
 }

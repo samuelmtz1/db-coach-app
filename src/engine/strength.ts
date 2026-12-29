@@ -1,6 +1,19 @@
 import { FIELD_WIDTH, OL_SPACING, ballX, sign, sidelineX } from './geometry'
 import type { Formation, Hash, ReceiverRef, ResolvedOffense, Side } from './types'
 
+const flip = (side: Side): Side => (side === 'L' ? 'R' : 'L')
+
+/** La misma formación hacia el otro lado. Se voltea la definición, no el resultado: el balón no cambia de hash. */
+export function mirrorFormation(formation: Formation): Formation {
+  return {
+    ...formation,
+    players: formation.players.map((p) => ({
+      ...p,
+      x: p.x.from === 'ball' ? { ...p.x, dx: -p.x.dx } : { ...p.x, side: flip(p.x.side) },
+    })),
+  }
+}
+
 /** Coloca a cada jugador ofensivo en el campo según el hash. */
 export function placeOffense(formation: Formation, hash: Hash): ResolvedOffense[] {
   const bx = ballX(hash)

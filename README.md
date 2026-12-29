@@ -7,15 +7,17 @@ Eliges un frente, un cover y una formación ofensiva, y ves la alineación, las 
 
 **App:** https://samuelmtz1.github.io/db-coach-app/
 
-## Qué hay hoy (v1.3.1)
+## Qué hay hoy (v1.4.0)
 - Tab **Coberturas**: 6 frentes × 5 covers contra 6 formaciones, con balón en hash izquierdo, centro o hash derecho.
 - Toggle **Pre-snap / Post-snap** (también con la barra espaciadora en teclado).
-- Toca un defensor para ver su responsabilidad. En pre-snap lo puedes arrastrar; **Reset** lo regresa.
+- Toca un defensor para ver su responsabilidad. Arrastra a cualquier jugador antes o después del snap: si un defensor deja su zona, se marca la ventana. **Reset** regresa todo.
+- **Ocultar respuesta**, **Enfocar**, **Lápiz** y **Presentar** (pantalla completa para la TV).
 - Tab **Comparar**: dos campos lado a lado con los cambios resaltados.
 - Tab **Whiteboard**: formaciones que se arrastran, 12 rutas, motion, lápiz y la defensa encima.
+- Tab **Quiz**: preguntas para el grupo que salen del motor, con reloj y marcador opcionales.
 - Tab **Verificar**: revisa las combinaciones defensor por defensor y copia un resumen para pedir correcciones.
 
-Sin cuentas, servidor ni analítica: lo que se guarda vive en el dispositivo.
+Se instala en el iPad y funciona sin internet. Sin cuentas, servidor ni analítica: lo que se guarda vive en el dispositivo, y **Respaldo** lo exporta a un archivo.
 
 Lo que viene está en [CHANGELOG.md](CHANGELOG.md) y en el plan de versiones de [docs/SOP.md](docs/SOP.md).
 
@@ -28,6 +30,7 @@ npm run dev      # servidor de desarrollo
 npm test         # tests del motor y del guardado
 npm run lint     # revisión de código
 npm run build    # build de producción en dist/
+npm run test:e2e # pruebas en Chrome, sobre dist/
 ```
 
 ## Documentación

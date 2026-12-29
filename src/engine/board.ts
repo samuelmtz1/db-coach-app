@@ -68,11 +68,6 @@ export function clampBoardPoint(p: Point, margin = 0.5): Point {
   return { x: clampBoardX(p.x, margin), y: Math.min(VIEW_TOP - margin, Math.max(VIEW_BOTTOM + margin, p.y)) }
 }
 
-/** Los jugadores ofensivos se quedan de su lado de la LOS. */
-export function clampOffense(p: Point): Point {
-  return { x: clampBoardX(p.x, 1), y: Math.min(-0.6, Math.max(VIEW_BOTTOM + 1, p.y)) }
-}
-
 function distToSegment(p: Point, a: Point, b: Point): number {
   const dx = b.x - a.x
   const dy = b.y - a.y

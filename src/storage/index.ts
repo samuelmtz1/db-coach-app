@@ -11,6 +11,8 @@ export const KEYS = {
   compare: 'db-coach:compare',
   whiteboard: 'db-coach:whiteboard',
   verify: 'db-coach:verify',
+  present: 'db-coach:present',
+  quiz: 'db-coach:quiz',
 } as const
 
 /** Versión del sobre de Zustand. No se sube: las versiones ya publicadas descartarían lo guardado. */
@@ -61,6 +63,76 @@ function setAside(key: string, raw: string): boolean {
   }
 }
 
+/** Lo último que esta ventana leyó o escribió de cada llave. */
+const seen = new Map<string, string | null>()
+
+interface Reloadable {
+  persist: { getOptions: () => { name?: string }; rehydrate: () => unknown }
+}
+const followed = new Map<string, Reloadable>()
+
+/** Carga lo que guardó otra ventana. Si lo borró, la página empieza de nuevo. */
+function catchUp(key: string, raw: string | null) {
+  if (raw === null) location.reload()
+  else followed.get(key)?.persist.rehydrate()
+}
+
+/** Con la app abierta en dos ventanas, la que quedó atrás carga lo nuevo antes de guardar. */
+export function followOtherWindows(stores: Reloadable[]) {
+  for (const store of stores) followed.set(store.persist.getOptions().name!, store)
+  globalThis.addEventListener?.('storage', (e) => {
+    if (e.key === null) location.reload()
+    else if (followed.has(e.key)) catchUp(e.key, e.newValue)
+  })
+}
+
+/** Lo que había antes de una importación, mientras se escribe la nueva. */
+const PENDING = 'db-coach:importing'
+
+/** Si una importación quedó a medias, regresa lo anterior completo. */
+function undoReplace() {
+  const raw = localStorage.getItem(PENDING)
+  if (raw === null) return
+  const before = Object.entries(JSON.parse(raw) as Record<string, string | null>)
+  // Primero se libera espacio: lo anterior siempre cabe donde ya estaba.
+  for (const [key] of before) localStorage.removeItem(key)
+  for (const [key, value] of before) if (value !== null) localStorage.setItem(key, value)
+  localStorage.removeItem(PENDING)
+}
+
+try {
+  undoReplace()
+} catch (e) {
+  report(e)
+}
+
+/** Reemplaza varias secciones de una pieza: o quedan todas nuevas, o todas como estaban (false). */
+export function replaceStored(states: Record<string, unknown>): boolean {
+  try {
+    localStorage.setItem(PENDING, JSON.stringify(Object.fromEntries(Object.keys(states).map((k) => [k, localStorage.getItem(k)]))))
+    for (const [key, state] of Object.entries(states)) {
+      localStorage.setItem(key, JSON.stringify({ state, version: ENVELOPE_VERSION }))
+    }
+    localStorage.removeItem(PENDING)
+    return true
+  } catch {
+    try {
+      undoReplace()
+    } catch (e) {
+      report(e)
+    }
+    return false
+  }
+}
+
+const OWN_KEY = new RegExp(`^(${[...Object.values(KEYS), PENDING].join('|')})(:original(-\\d+)?)?$`)
+
+/** Borra lo que guardó DB Coach, con sus copias. Nada más: el dominio se comparte con otras páginas. */
+export function eraseAll() {
+  const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!)
+  for (const key of keys) if (OWN_KEY.test(key)) localStorage.removeItem(key)
+}
+
 /**
  * Guardado para `persist` de Zustand. `clean` recibe lo que había y regresa lo que se puede usar.
  * Si algo estaba dañado, el original se copia aparte; `label` es el nombre que verá el coach en el aviso
@@ -79,6 +151,7 @@ export function savedState<T>(clean: (state: unknown) => Cleaned<T>, label?: str
         report(e)
         return null
       }
+      seen.set(key, raw)
       if (raw === null) return null
 
       let cleaned: Cleaned<T> = { state: null, intact: false }
@@ -98,7 +171,11 @@ export function savedState<T>(clean: (state: unknown) => Cleaned<T>, label?: str
     setItem: (key, value) => {
       if (locked) return
       try {
-        localStorage.setItem(key, JSON.stringify(value))
+        const current = localStorage.getItem(key)
+        if (followed.has(key) && current !== seen.get(key)) return catchUp(key, current)
+        const raw = JSON.stringify(value)
+        localStorage.setItem(key, raw)
+        seen.set(key, raw)
         if (useStorageStatus.getState().problem) useStorageStatus.setState({ problem: null })
       } catch (e) {
         report(e)

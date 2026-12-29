@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   revisar:
-    name: Revisar (lint, pruebas, tipos y build)
+    name: Revisar (lint, pruebas, tipos, build y navegador)
     runs-on: ubuntu-latest
     steps:
       # Las acciones van fijadas por SHA: una etiqueta se puede mover, un SHA no.
@@ -27,6 +27,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # Chrome ya viene en la máquina de GitHub; el motor de Safari se descarga.
+      - run: npx playwright install --with-deps webkit
+      - run: npm run test:e2e
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

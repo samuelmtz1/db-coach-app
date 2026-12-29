@@ -1,5 +1,5 @@
 import type { Assignment } from '../../engine/types'
-import { RUSH, apex, man, onHash, onReceiver, overBall, zone } from '../roles'
+import { RUSH, apex, man, onReceiver, overBall, zone } from '../roles'
 
 // 5-3-3: DE_S, DT_S, NT, DT_W, DE_W · BANDIT, MIKE, WILL · CB_S, CB_W, FS
 // Los 5 DL rushean siempre. Bandit (OLB strong) es híbrido en Cover 2, 4 y 6:
@@ -28,8 +28,8 @@ export const a533: Record<string, Record<string, Assignment>> = {
     WILL: { role: zone('hookCurl', 'W') },
     CB_S: { role: zone('flat', 'S'), align: onReceiver('S1', 1, 5) },
     CB_W: { role: zone('flat', 'W'), align: onReceiver('W1', 1, 5) },
-    BANDIT: { role: zone('deepHalf', 'S'), align: onHash('S', 0, 12), hybrid: true },
-    FS: { role: zone('deepHalf', 'W'), align: onHash('W', 0, 12) },
+    BANDIT: { role: zone('deepHalf', 'S'), align: onReceiver('S2', 1, 12), hybrid: true },
+    FS: { role: zone('deepHalf', 'W'), align: onReceiver('W2', 1, 12) },
   },
   'cover-3': {
     DE_S: { role: RUSH },
@@ -54,8 +54,8 @@ export const a533: Record<string, Record<string, Assignment>> = {
     WILL: { role: zone('hookCurl', 'W') },
     CB_S: { role: zone('deepQuarter', 'S', 'outside'), align: onReceiver('S1', 1, 8) },
     CB_W: { role: zone('deepQuarter', 'W', 'outside'), align: onReceiver('W1', 1, 8) },
-    BANDIT: { role: zone('deepQuarter', 'S', 'inside'), align: onHash('S', -1, 10), hybrid: true },
-    FS: { role: zone('deepQuarter', 'W', 'inside'), align: onHash('W', -1, 10) },
+    BANDIT: { role: zone('deepQuarter', 'S', 'inside'), align: onReceiver('S2', -1, 10), hybrid: true },
+    FS: { role: zone('deepQuarter', 'W', 'inside'), align: onReceiver('W2', -1, 10) },
   },
   'cover-6': {
     DE_S: { role: RUSH },
@@ -66,8 +66,8 @@ export const a533: Record<string, Record<string, Assignment>> = {
     MIKE: { role: zone('hookCurl', 'S') },
     WILL: { role: zone('hookCurl', 'W') },
     CB_S: { role: zone('deepQuarter', 'S', 'outside'), align: onReceiver('S1', 1, 8) },
-    BANDIT: { role: zone('deepQuarter', 'S', 'inside'), align: onHash('S', -1, 10), hybrid: true },
+    BANDIT: { role: zone('deepQuarter', 'S', 'inside'), align: onReceiver('S2', -1, 10), hybrid: true },
     CB_W: { role: zone('flat', 'W'), align: onReceiver('W1', 1, 5) },
-    FS: { role: zone('deepHalf', 'W'), align: onHash('W', 0, 12) },
+    FS: { role: zone('deepHalf', 'W'), align: onReceiver('W2', 1, 12) },
   },
 }

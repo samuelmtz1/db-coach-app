@@ -1,35 +1,37 @@
 import type { ReactNode } from 'react'
-import { LABEL_SIZE, type PlacedLabel } from '../../engine/labels'
+import type { PlacedLabel } from '../../engine/labels'
 import type { Point, ResolvedZone } from '../../engine/types'
 import { FIELD_COLORS, ROLE_COLORS, ZONE_COLORS } from '../../data/theme'
 import { sy } from './Field'
 
-export function ZoneShape({ zone, highlighted }: { zone: ResolvedZone; highlighted: boolean }) {
+/** `open`: su defensor ya no está ahí. Contorno blanco punteado y casi sin color, para que se vea el hueco. */
+export function ZoneShape({ zone, highlighted, open = false }: { zone: ResolvedZone; highlighted: boolean; open?: boolean }) {
   const color = ZONE_COLORS[zone.family]
   return (
-    <g className="fade-in" clipPath="url(#field-clip)" aria-hidden="true">
+    <g className="fade-in" clipPath="url(#field-clip)" aria-hidden="true" data-window={open || undefined}>
       <ellipse
         cx={zone.center.x}
         cy={sy(zone.center.y)}
         rx={zone.rx}
         ry={zone.ry}
         fill={color}
-        fillOpacity={highlighted ? 0.45 : 0.24}
-        stroke={color}
-        strokeOpacity={0.9}
-        strokeWidth={highlighted ? 0.3 : 0.15}
+        fillOpacity={open ? 0.08 : highlighted ? 0.45 : 0.24}
+        stroke={open ? '#ffffff' : color}
+        strokeOpacity={open ? 1 : 0.9}
+        strokeWidth={open || highlighted ? 0.3 : 0.15}
+        strokeDasharray={open ? '0.9 0.6' : undefined}
       />
     </g>
   )
 }
 
-export function ZoneLabel({ label }: { label: PlacedLabel }) {
+export function ZoneLabel({ label, size }: { label: PlacedLabel; size: number }) {
   return (
     <text
       className="zone-label fade-in"
       x={label.at.x}
       y={sy(label.at.y)}
-      fontSize={LABEL_SIZE}
+      fontSize={size}
       fontWeight={700}
       fill="#ffffff"
       stroke={FIELD_COLORS.casing}

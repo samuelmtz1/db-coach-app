@@ -1,21 +1,28 @@
 import { useEffect, useState } from 'react'
 import { ComparePage } from '../features/compare/ComparePage'
 import { CoverageLab } from '../features/coverage-lab/CoverageLab'
+import { PresentPage } from '../features/present/PresentPage'
+import { QuizPage } from '../features/quiz/QuizPage'
 import { VerifyMode } from '../features/verify/VerifyMode'
 import { Whiteboard } from '../features/whiteboard/Whiteboard'
+import { useQuizStore } from '../store/quizStore'
+import { Footer } from './Footer'
 import { ErrorBoundary } from './ErrorBoundary'
 import { StorageNotice } from './StorageNotice'
 
-type Route = 'coberturas' | 'comparar' | 'whiteboard' | 'verificar'
+type Tab = 'coberturas' | 'comparar' | 'whiteboard' | 'quiz' | 'verificar'
+/** Presentar es un modo a pantalla completa, no un tab. */
+type Route = Tab | 'presentar'
 
-const TABS: { id: Route; label: string }[] = [
+const TABS: { id: Tab; label: string }[] = [
   { id: 'coberturas', label: 'Coberturas' },
   { id: 'comparar', label: 'Comparar' },
   { id: 'whiteboard', label: 'Whiteboard' },
+  { id: 'quiz', label: 'Quiz' },
   { id: 'verificar', label: 'Verificar' },
 ]
 
-const ROUTES = TABS.map((t) => t.id)
+const ROUTES: Route[] = [...TABS.map((t) => t.id), 'presentar']
 
 /** El tab vive en la URL (#comparar) para que recargar o compartir el link abra el mismo tab. */
 function useRoute(): Route {
@@ -34,6 +41,18 @@ function useRoute(): Route {
 
 export function App() {
   const route = useRoute()
+
+  // Presentar y las preguntas del Quiz usan toda la pantalla: ahí los tabs solo quitarían campo.
+  const asking = useQuizStore((s) => s.run !== null && s.run.open && s.run.index < s.run.marks.length)
+
+  if (route === 'presentar' || (route === 'quiz' && asking)) {
+    return (
+      <>
+        <ErrorBoundary route={route}>{route === 'quiz' ? <QuizPage /> : <PresentPage />}</ErrorBoundary>
+        <StorageNotice />
+      </>
+    )
+  }
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -71,21 +90,15 @@ export function App() {
             <ComparePage />
           ) : route === 'whiteboard' ? (
             <Whiteboard />
+          ) : route === 'quiz' ? (
+            <QuizPage />
           ) : (
             <CoverageLab />
           )}
         </ErrorBoundary>
       </main>
 
-      <footer className="flex items-center justify-center gap-3 px-4 py-1 text-xs text-muted sm:px-6">
-        <span>DB Coach v{__APP_VERSION__}</span>
-        <a
-          href={`${import.meta.env.BASE_URL}licencias.txt`}
-          className="inline-flex min-h-11 items-center underline underline-offset-2 transition-colors hover:text-text"
-        >
-          Licencias
-        </a>
-      </footer>
+      <Footer />
       <StorageNotice />
     </div>
   )

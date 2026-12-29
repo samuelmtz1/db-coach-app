@@ -7,6 +7,7 @@ export const shotgun2x2: Formation = {
   id: 'shotgun-2x2',
   name: 'Shotgun 2x2',
   available: true,
+  symmetric: true,
   players: [
     { id: 'LT', label: '', x: { from: 'ball', dx: -2 * OL }, y: -0.9, eligible: false, lineman: true },
     { id: 'LG', label: '', x: { from: 'ball', dx: -OL }, y: -0.9, eligible: false, lineman: true },

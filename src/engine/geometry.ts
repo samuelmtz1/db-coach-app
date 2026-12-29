@@ -11,6 +11,9 @@ export const NUMBERS_FROM_SIDELINE = 8
 export const VIEW_TOP = 26
 export const VIEW_BOTTOM = -8
 
+/** Franja fuera del campo que se ve a cada lado. */
+export const FIELD_MARGIN = 1.5
+
 /** Yarda en la que está la LOS, solo para pintar los números del campo. */
 export const LOS_YARD_LINE = 35
 

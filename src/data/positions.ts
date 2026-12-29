@@ -36,3 +36,8 @@ export function defenderName(id: string, pos: string): string {
 export function defenderShort(id: string, pos: string): string {
   return `${position(pos).short}${sideSuffix(id)}`
 }
+
+/** Para el lector de pantalla: las letras que se ven en el círculo y el nombre. "FS, Free Safety". */
+export function defenderSpoken(id: string, pos: string): string {
+  return `${position(pos).short}, ${defenderName(id, pos)}`
+}

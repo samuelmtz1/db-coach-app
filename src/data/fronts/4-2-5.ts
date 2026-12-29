@@ -1,5 +1,5 @@
 import type { Front } from '../../engine/types'
-import { onHash, onReceiver, tech } from '../roles'
+import { onReceiver, tech } from '../roles'
 
 // 4-2-5: 4 DL, 2 LB, 5 DB. El Nickel juega del lado de la strength, sobre el slot fuerte (#2 strong).
 export const front425: Front = {
@@ -17,7 +17,7 @@ export const front425: Front = {
     { id: 'NICKEL', pos: 'NICKEL', group: 'DB', align: onReceiver('S2', 0, 5) },
     { id: 'CB_S', pos: 'CB', group: 'DB', align: onReceiver('S1', 0, 7) },
     { id: 'CB_W', pos: 'CB', group: 'DB', align: onReceiver('W1', 0, 7) },
-    { id: 'SS', pos: 'SS', group: 'DB', align: onHash('S', 0, 12) },
-    { id: 'FS', pos: 'FS', group: 'DB', align: onHash('W', 0, 12) },
+    { id: 'SS', pos: 'SS', group: 'DB', align: onReceiver('S2', 1, 12) },
+    { id: 'FS', pos: 'FS', group: 'DB', align: onReceiver('W2', 1, 12) },
   ],
 }

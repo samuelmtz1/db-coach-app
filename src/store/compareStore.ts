@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Phase } from '../engine/types'
 import { DIMS, DIM_ORDER, nextOption } from '../features/compare/compare'
-import { INITIAL_SITUATION, sanitizeSituation, type Situation } from '../features/shared/situation'
+import { INITIAL_SITUATION, pickSituation, sanitizeSituation, type Situation } from '../features/shared/situation'
 import { KEYS, isRecord, savedState, type Cleaned } from '../storage'
 
 /** Lo que cambia entre los dos campos. Todo lo demás es igual en los dos. */
@@ -66,10 +66,7 @@ export const useCompareStore = create<CompareState>()(
       version: 1,
       storage: savedState(cleanCompare),
       partialize: (s): SavedCompare => ({
-        frontId: s.frontId,
-        coverageId: s.coverageId,
-        formationId: s.formationId,
-        hash: s.hash,
+        ...pickSituation(s),
         dim: s.dim,
         a: s.a,
         b: s.b,

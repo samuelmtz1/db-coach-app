@@ -1,5 +1,5 @@
 import type { Assignment } from '../../engine/types'
-import { BLITZ, RUSH, apex, man, onHash, onReceiver, overBall, zone } from '../roles'
+import { BLITZ, RUSH, apex, man, onReceiver, overBall, zone } from '../roles'
 
 // 3-5-3: DE_S, NT, DE_W · SPUR, SAM, MIKE, WILL, JACK · CB_S, CB_W, FS
 // Spur (OLB strong) es híbrido en Cover 2, 4 y 6: hace el trabajo del SS que no hay.
@@ -28,8 +28,8 @@ export const a353: Record<string, Record<string, Assignment>> = {
     WILL: { role: zone('hookCurl', 'W') },
     CB_S: { role: zone('flat', 'S'), align: onReceiver('S1', 1, 5) },
     CB_W: { role: zone('flat', 'W'), align: onReceiver('W1', 1, 5) },
-    SPUR: { role: zone('deepHalf', 'S'), align: onHash('S', 0, 12), hybrid: true },
-    FS: { role: zone('deepHalf', 'W'), align: onHash('W', 0, 12) },
+    SPUR: { role: zone('deepHalf', 'S'), align: onReceiver('S2', 1, 12), hybrid: true },
+    FS: { role: zone('deepHalf', 'W'), align: onReceiver('W2', 1, 12) },
   },
   'cover-3': {
     DE_S: { role: RUSH },
@@ -54,8 +54,8 @@ export const a353: Record<string, Record<string, Assignment>> = {
     WILL: { role: zone('curlFlat', 'W'), align: apex('W', 5) },
     CB_S: { role: zone('deepQuarter', 'S', 'outside'), align: onReceiver('S1', 1, 8) },
     CB_W: { role: zone('deepQuarter', 'W', 'outside'), align: onReceiver('W1', 1, 8) },
-    SPUR: { role: zone('deepQuarter', 'S', 'inside'), align: onHash('S', -1, 10), hybrid: true },
-    FS: { role: zone('deepQuarter', 'W', 'inside'), align: onHash('W', -1, 10) },
+    SPUR: { role: zone('deepQuarter', 'S', 'inside'), align: onReceiver('S2', -1, 10), hybrid: true },
+    FS: { role: zone('deepQuarter', 'W', 'inside'), align: onReceiver('W2', -1, 10) },
   },
   'cover-6': {
     DE_S: { role: RUSH },
@@ -66,8 +66,8 @@ export const a353: Record<string, Record<string, Assignment>> = {
     MIKE: { role: zone('hookCurl', 'S') },
     WILL: { role: zone('hookCurl', 'W') },
     CB_S: { role: zone('deepQuarter', 'S', 'outside'), align: onReceiver('S1', 1, 8) },
-    SPUR: { role: zone('deepQuarter', 'S', 'inside'), align: onHash('S', -1, 10), hybrid: true },
+    SPUR: { role: zone('deepQuarter', 'S', 'inside'), align: onReceiver('S2', -1, 10), hybrid: true },
     CB_W: { role: zone('flat', 'W'), align: onReceiver('W1', 1, 5) },
-    FS: { role: zone('deepHalf', 'W'), align: onHash('W', 0, 12) },
+    FS: { role: zone('deepHalf', 'W'), align: onReceiver('W2', 1, 12) },
   },
 }

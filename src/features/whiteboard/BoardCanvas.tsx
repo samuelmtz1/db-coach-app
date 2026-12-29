@@ -1,21 +1,21 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useRef } from 'react'
 import { DefenseLayer } from '../../components/field/DefenseLayer'
 import { Field, sy } from '../../components/field/Field'
-import { Ball, DefenderGlyph, OffensePlayer } from '../../components/field/Players'
-import { PointerTurn, dragThreshold, toField } from '../../components/field/pointer'
-import { clampBoardPoint, clampOffense, distToPolyline } from '../../engine/board'
-import { FIELD_WIDTH, VIEW_BOTTOM, VIEW_TOP, ballX } from '../../engine/geometry'
+import { Ball, DefenderGlyph, Ghost, OffenseGlyph, PlayerMark, offenseName } from '../../components/field/Players'
+import { StrokeLine } from '../../components/field/Strokes'
+import { nearestBody, useFieldGestures } from '../../components/field/useFieldGestures'
+import { extendStroke } from '../../components/field/useSketch'
+import { clampBoardPoint, distToPolyline } from '../../engine/board'
+import { ballX } from '../../engine/geometry'
 import type { DefenseSnapshot, Phase, Point } from '../../engine/types'
+import { defenderSpoken } from '../../data/positions'
 import { FIELD_COLORS } from '../../data/theme'
-import { newStrokeId, useBoardStore, type BoardDoc, type BoardPlayerState, type BoardRoute, type PenColor } from '../../store/boardStore'
+import { moveOnBoard, newStrokeId, useBoardStore, type BoardDoc, type BoardPlayerState, type BoardRoute, type PenColor } from '../../store/boardStore'
 
 export const PEN_COLORS: Record<PenColor, string> = { white: '#ffffff', yellow: '#ffd23f', red: '#ff4d4d' }
 
 /** Radio del borrador, en yardas. */
 const ERASE_RADIUS = 1.1
-/** Distancia mínima entre puntos de un trazo a mano. */
-const PEN_STEP = 0.25
-const MARGIN = 1.5
 
 const add = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y })
 
@@ -23,9 +23,6 @@ const add = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y })
 export function routeLine(player: BoardPlayerState, route: BoardRoute): Point[] {
   return [player.pos, ...route.points.map((o) => add(player.pos, o))]
 }
-
-/** Compartido por el fondo y los jugadores: mientras se dibuja, otro dedo no mueve a nadie. */
-const turn = new PointerTurn()
 
 /** Borra lo que esté bajo el borrador: trazos, rutas y círculos de pre-snap. */
 function eraseAt(doc: BoardDoc, p: Point): BoardDoc | null {
@@ -55,111 +52,100 @@ interface Props {
   label: string
 }
 
+/** El campo del Whiteboard. Con Mover se arrastra a cualquiera de los 22; las demás herramientas dibujan. */
 export function BoardCanvas({ defense, phase, label }: Props) {
   const doc = useBoardStore((s) => s.doc)
   const ui = useBoardStore((s) => s.ui)
   const selectedId = useBoardStore((s) => s.selectedId)
   const { select, commit, beginGesture, live } = useBoardStore.getState()
-  const wrap = useRef<HTMLDivElement>(null)
-  const gesture = useRef<{ id: number; kind: 'pen' | 'erase'; strokeId?: string; started: boolean } | null>(null)
+  /** El borrado guarda su paso de deshacer solo cuando de verdad borró algo. */
+  const erased = useRef(false)
 
-  // iOS Safari ignora touch-action en SVG: al dibujar, el dedo no debe mover la página.
-  const drawing = ui.tool !== 'move'
-  useEffect(() => {
-    const el = wrap.current
-    if (!el || !drawing) return
-    const stop = (e: TouchEvent) => e.preventDefault()
-    el.addEventListener('touchstart', stop, { passive: false })
-    return () => el.removeEventListener('touchstart', stop)
-  }, [drawing])
+  const offense = doc.players.map((p) => ({ ...p, at: (phase === 'post' && doc.offensePost?.[p.id]) || p.pos }))
+  const skill = offense.filter((p) => !p.lineman)
+  const defenders = (defense?.defense ?? []).map((d) => ({ id: d.id, at: phase === 'post' ? d.spot : d.pre }))
 
-  const onBgDown = (e: PointerEvent<SVGRectElement>) => {
-    if (e.button !== 0 || !turn.take(e)) return
-    // Con captura, el fin del toque siempre llega aquí y libera el turno.
-    e.currentTarget.setPointerCapture(e.pointerId)
-    const p = toField(e.currentTarget.ownerSVGElement, e.clientX, e.clientY)
-    if (!p) return
-    const tool = useBoardStore.getState().ui.tool
-    if (tool === 'move') {
-      select(null)
+  const addRoutePoint = (p: Point) => {
+    const hit = nearestBody(skill, p)
+    if (hit) {
+      select(hit.id)
       return
     }
-    if (tool === 'route') {
-      const sel = useBoardStore.getState().selectedId
-      if (!sel) return
-      const at = clampBoardPoint(p)
-      commit((d) => {
-        const pl = d.players.find((x) => x.id === sel)
-        if (!pl) return d
-        const prev = d.routes[sel]
-        const offset = { x: at.x - pl.pos.x, y: at.y - pl.pos.y }
-        const route: BoardRoute = {
-          points: [...(prev?.points ?? []), offset],
-          dashed: prev && prev.points.length ? prev.dashed : useBoardStore.getState().ui.dashed,
-          templateId: null,
-        }
-        return { ...d, routes: { ...d.routes, [sel]: route } }
-      })
-      return
-    }
-    if (tool === 'pen') {
-      const strokeId = newStrokeId()
-      const { dashed, color } = useBoardStore.getState().ui
-      beginGesture()
-      live((d) => ({ ...d, strokes: [...d.strokes, { id: strokeId, points: [p, p], dashed, color }] }))
-      gesture.current = { id: e.pointerId, kind: 'pen', strokeId, started: true }
-    } else {
-      gesture.current = { id: e.pointerId, kind: 'erase', started: false }
-      eraseStep(p)
-    }
+    const pl = doc.players.find((x) => x.id === selectedId)
+    if (!pl) return
+    const at = clampBoardPoint(p)
+    commit((d) => {
+      const prev = d.routes[pl.id]
+      const route: BoardRoute = {
+        points: [...(prev?.points ?? []), { x: at.x - pl.pos.x, y: at.y - pl.pos.y }],
+        dashed: prev && prev.points.length ? prev.dashed : ui.dashed,
+        templateId: null,
+      }
+      return { ...d, routes: { ...d.routes, [pl.id]: route } }
+    })
   }
 
-  const eraseStep = (p: Point) => {
-    const g = gesture.current
-    const next = eraseAt(useBoardStore.getState().doc, p)
-    if (!next || !g) return
-    // El paso de deshacer se guarda solo si de verdad se borró algo.
-    if (!g.started) {
-      beginGesture()
-      g.started = true
+  const draw = (p: Point, start: boolean) => {
+    if (ui.tool === 'route') {
+      if (start) addRoutePoint(p)
+      return
     }
+    if (ui.tool === 'pen') {
+      if (start) {
+        beginGesture()
+        live((d) => ({ ...d, strokes: [...d.strokes, { id: newStrokeId(), points: [p, p], dashed: ui.dashed, color: ui.color }] }))
+      } else {
+        live((d) => ({
+          ...d,
+          strokes: d.strokes.map((s, i) => (i === d.strokes.length - 1 ? { ...s, points: extendStroke(s.points, p) } : s)),
+        }))
+      }
+      return
+    }
+    if (start) erased.current = false
+    const next = eraseAt(useBoardStore.getState().doc, p)
+    if (!next) return
+    if (!erased.current) beginGesture()
+    erased.current = true
     live(() => next)
   }
 
-  const onBgMove = (e: PointerEvent<SVGRectElement>) => {
-    const g = gesture.current
-    if (!g || g.id !== e.pointerId) return
-    const p = toField(e.currentTarget.ownerSVGElement, e.clientX, e.clientY)
-    if (!p) return
-    if (g.kind === 'erase') {
-      eraseStep(p)
-      return
-    }
-    live((d) => ({
-      ...d,
-      strokes: d.strokes.map((s) => {
-        if (s.id !== g.strokeId) return s
-        const last = s.points.at(-1)!
-        return Math.hypot(last.x - p.x, last.y - p.y) < PEN_STEP ? s : { ...s, points: [...s.points, p] }
-      }),
-    }))
-  }
+  const moving = ui.tool === 'move'
+  const { draggingId, stage } = useFieldGestures({
+    bodies: [...defenders, ...offense],
+    // Solo receptores, backs y el QB llevan ruta: tocar a otro, o al pasto, suelta al elegido.
+    onTap: (id) => select(id !== selectedId && skill.some((p) => p.id === id) ? id : null),
+    onDrag: (id, to, first) => {
+      if (first) {
+        beginGesture()
+        if (skill.some((p) => p.id === id)) select(id)
+      }
+      live((d) => moveOnBoard(d, ui, id, to))
+    },
+    onDraw: moving ? undefined : draw,
+  })
 
-  const onBgUp = (e: PointerEvent<SVGRectElement>) => {
-    turn.release(e)
-    if (gesture.current?.id === e.pointerId) gesture.current = null
-  }
+  const mark = (p: (typeof offense)[number]) => (
+    <PlayerMark
+      key={p.id}
+      id={p.id}
+      at={p.at}
+      label={offenseName(p)}
+      selected={p.id === selectedId}
+      draggable={moving}
+      dragging={p.id === draggingId}
+    >
+      <OffenseGlyph label={p.label} lineman={p.lineman} />
+    </PlayerMark>
+  )
 
-  /** La línea no se mueve ni lleva ruta: va debajo para que se vea la flecha del rush. */
+  /** La línea va debajo de la defensa, para que se vea la flecha del rush. */
   const line = (
-    <g pointerEvents="none">
-      {doc.players
-        .filter((p) => p.lineman)
-        .map((p) => (
-          <OffensePlayer key={p.id} player={{ ...p, backfield: false }} />
-        ))}
+    <>
+      {offense.map((p) => p.at !== p.pos && <Ghost key={`de-${p.id}`} at={p.pos} />)}
+      {offense.filter((p) => p.lineman).map(mark)}
       <Ball at={{ x: ballX(doc.hash), y: 0 }} />
-    </g>
+    </>
   )
 
   /** Lo que dibujó el coach, los receptores y los backs: va encima de la defensa. */
@@ -167,16 +153,7 @@ export function BoardCanvas({ defense, phase, label }: Props) {
     <>
       <g pointerEvents="none" aria-hidden="true">
         {doc.strokes.map((s) => (
-          <polyline
-            key={s.id}
-            points={s.points.map((p) => `${p.x},${sy(p.y)}`).join(' ')}
-            fill="none"
-            stroke={PEN_COLORS[s.color]}
-            strokeWidth={0.3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray={s.dashed ? '0.8 0.6' : undefined}
-          />
+          <StrokeLine key={s.id} points={s.points} color={PEN_COLORS[s.color]} dashed={s.dashed} />
         ))}
 
         {doc.players.map((p) =>
@@ -225,46 +202,29 @@ export function BoardCanvas({ defense, phase, label }: Props) {
         </marker>
       </defs>
 
-      {doc.players
-        .filter((p) => !p.lineman)
-        .map((p) => (
-          <OffenseMark key={p.id} player={p} selected={p.id === selectedId} />
-        ))}
+      {skill.map(mark)}
     </>
   )
 
   return (
-    <div ref={wrap} style={{ touchAction: drawing ? 'none' : undefined }} data-tool={ui.tool}>
+    <div {...stage} data-tool={ui.tool} className={moving ? undefined : 'cursor-crosshair'}>
       <Field label={label}>
-        <rect
-          x={-MARGIN}
-          y={-VIEW_TOP}
-          width={FIELD_WIDTH + MARGIN * 2}
-          height={VIEW_TOP - VIEW_BOTTOM}
-          fill="transparent"
-          className={ui.tool === 'move' ? undefined : 'cursor-crosshair'}
-          onPointerDown={onBgDown}
-          onPointerMove={onBgMove}
-          onPointerUp={onBgUp}
-          onPointerCancel={onBgUp}
-          onLostPointerCapture={onBgUp}
-        />
-
         {defense ? (
           <DefenseLayer
             snap={defense}
             phase={phase}
             under={line}
             renderDefender={(d, at) => (
-              <g
+              <PlayerMark
                 key={d.id}
-                className="player-move"
-                style={{ transform: `translate(${at.x}px, ${sy(at.y)}px)` }}
-                pointerEvents="none"
-                aria-hidden="true"
+                id={d.id}
+                at={at}
+                label={defenderSpoken(d.id, d.pos)}
+                draggable={moving}
+                dragging={d.id === draggingId}
               >
                 <DefenderGlyph d={d} />
-              </g>
+              </PlayerMark>
             )}
           >
             {board}
@@ -296,110 +256,5 @@ function MotionLine({ from, to }: { from: Point; to: Point }) {
       strokeWidth={0.22}
       strokeDasharray="0.6 0.45"
     />
-  )
-}
-
-/** Jugador ofensivo del pizarrón: se arrastra en "Mover" y se toca para elegirlo y darle ruta. */
-function OffenseMark({ player, selected }: { player: BoardPlayerState; selected: boolean }) {
-  const tool = useBoardStore((s) => s.ui.tool)
-  const { select, beginGesture, live, commit } = useBoardStore.getState()
-  const ref = useRef<SVGGElement>(null)
-  const drag = useRef<{ id: number; cx: number; cy: number; off: Point; moved: boolean } | null>(null)
-  const [dragging, setDragging] = useState(false)
-  const interactive = tool === 'move' || tool === 'route'
-  const draggable = interactive && tool === 'move'
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el || !draggable) return
-    const stop = (e: TouchEvent) => e.preventDefault()
-    el.addEventListener('touchstart', stop, { passive: false })
-    return () => el.removeEventListener('touchstart', stop)
-  }, [draggable])
-
-  const move = (to: Point) =>
-    live((d) => ({ ...d, players: d.players.map((p) => (p.id === player.id ? { ...p, pos: clampOffense(to) } : p)) }))
-
-  const onDown = (e: PointerEvent<SVGGElement>) => {
-    if (!interactive || e.button !== 0) return
-    e.stopPropagation()
-    if (!turn.take(e)) return
-    const p = toField(ref.current?.ownerSVGElement, e.clientX, e.clientY)
-    if (!p) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { id: e.pointerId, cx: e.clientX, cy: e.clientY, off: { x: player.pos.x - p.x, y: player.pos.y - p.y }, moved: false }
-  }
-
-  const onMove = (e: PointerEvent<SVGGElement>) => {
-    const g = drag.current
-    if (!g || g.id !== e.pointerId || !draggable) return
-    if (!g.moved && Math.hypot(e.clientX - g.cx, e.clientY - g.cy) < dragThreshold(e.pointerType)) return
-    const p = toField(ref.current?.ownerSVGElement, e.clientX, e.clientY)
-    if (!p) return
-    if (!g.moved) {
-      g.moved = true
-      setDragging(true)
-      beginGesture()
-      select(player.id)
-    }
-    move({ x: p.x + g.off.x, y: p.y + g.off.y })
-  }
-
-  const onUp = (e: PointerEvent<SVGGElement>) => {
-    turn.release(e)
-    const g = drag.current
-    if (!g || g.id !== e.pointerId) return
-    drag.current = null
-    setDragging(false)
-    if (!g.moved && e.type === 'pointerup') select(selected && tool === 'move' ? null : player.id)
-  }
-
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      select(selected ? null : player.id)
-      return
-    }
-    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]
-    if (step) {
-      e.preventDefault()
-      commit((d) => ({
-        ...d,
-        players: d.players.map((p) => (p.id === player.id ? { ...p, pos: clampOffense({ x: p.pos.x + step[0], y: p.pos.y + step[1] }) } : p)),
-      }))
-    }
-  }
-
-  return (
-    <g
-      ref={ref}
-      className={['player-move outline-none', draggable && 'draggable', dragging && 'is-dragging'].filter(Boolean).join(' ')}
-      style={{ transform: `translate(${player.pos.x}px, ${sy(player.pos.y)}px)`, pointerEvents: interactive ? undefined : 'none' }}
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-      aria-label={`${player.label}${draggable ? '. Arrástralo o usa las flechas para moverlo' : ''}`}
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      onLostPointerCapture={onUp}
-      onKeyDown={onKey}
-    >
-      <circle r={2} fill="transparent" />
-      {selected && <circle r={1.6} fill="none" stroke={FIELD_COLORS.selected} strokeWidth={0.22} />}
-      <circle r={1} fill={FIELD_COLORS.offense} stroke="#1b1f24" strokeWidth={0.12} />
-      {player.label && (
-        <text
-          fontSize={player.label.length > 1 ? 0.8 : 0.95}
-          fontWeight={700}
-          fill={FIELD_COLORS.offenseText}
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          {player.label}
-        </text>
-      )}
-    </g>
   )
 }

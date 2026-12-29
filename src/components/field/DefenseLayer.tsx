@@ -1,38 +1,53 @@
 import type { ReactNode } from 'react'
-import { placeZoneLabels } from '../../engine/labels'
-import type { DefenseSnapshot, Phase, Point, ResolvedDefender } from '../../engine/types'
+import { isShown } from '../../engine/conceal'
+import type { FieldView } from '../../engine/focus'
+import { LABEL_SIZE, placeZoneLabels } from '../../engine/labels'
+import type { DefenseSnapshot, HiddenDefender, HiddenSnapshot, Phase, Point, ResolvedDefender } from '../../engine/types'
 import { DropLine, ManLine, RoleLine, ZoneLabel, ZoneShape } from './Overlays'
 import { Ghost } from './Players'
 
-/** Opacidad de lo que no cambia cuando hay resaltado. */
+export type AnySnapshot = DefenseSnapshot | HiddenSnapshot
+export type AnyDefender = ResolvedDefender | HiddenDefender
+
+/** Opacidad de las zonas y líneas de lo atenuado. */
 const DIMMED = 0.28
 
+/** Letra de los nombres de zona en Presentar y Quiz, que se leen desde el fondo del salón. */
+export const TV_LABEL_SIZE = 1.35
+
+/** Dónde se dibuja un defensor en cada momento. */
+export const defenderAt = (d: AnyDefender, phase: Phase): Point => (phase === 'post' && isShown(d) ? d.spot : d.pre)
+
+const isShownSnapshot = (s: AnySnapshot): s is DefenseSnapshot => s.defense.every(isShown)
+
 interface Props {
-  snap: DefenseSnapshot
+  snap: AnySnapshot
   phase: Phase
   selectedId?: string | null
-  /** Modo Comparar: los defensores de este set quedan resaltados y lo demás se atenúa. */
-  highlight?: Set<string>
+  /** Defensores atenuados, con sus zonas y líneas. */
+  dimmed?: Set<string>
+  view?: FieldView
+  tv?: boolean
   /** Lo que va entre las zonas y las líneas (la ofensiva en Coberturas). */
   under?: ReactNode
-  renderDefender: (d: ResolvedDefender, at: Point) => ReactNode
+  renderDefender: (d: AnyDefender, at: Point) => ReactNode
   /** Lo que va encima de los defensores y debajo de los nombres de zona (los dibujos del whiteboard). */
   children?: ReactNode
 }
 
 /**
- * La defensa en el campo, igual en Coberturas, Comparar, Verificar y Whiteboard.
+ * La defensa en el campo, igual en todas las pantallas.
  * Pre-snap: solo alineación. Post-snap: zonas, drops, man, rush y blitz.
  */
-export function DefenseLayer({ snap, phase, selectedId, highlight, under, renderDefender, children }: Props) {
-  const post = phase === 'post'
-  const dimmed = (id: string) => Boolean(highlight && !highlight.has(id))
-  const op = (id: string) => (dimmed(id) ? DIMMED : undefined)
-  // Las zonas resaltadas se pintan al final para que queden encima de las atenuadas.
+export function DefenseLayer({ snap, phase, selectedId, dimmed, view, tv, under, renderDefender, children }: Props) {
+  const shown = isShownSnapshot(snap) ? snap : null
+  const post = phase === 'post' ? shown : null
+  const op = (id: string) => (dimmed?.has(id) ? DIMMED : undefined)
+  // Las zonas a la vista se pintan al final para que queden encima de las atenuadas.
   const zones = post
-    ? snap.defense.filter((d) => d.zone).sort((a, b) => Number(dimmed(b.id)) - Number(dimmed(a.id)))
+    ? post.defense.filter((d) => d.zone).sort((a, b) => Number(dimmed?.has(b.id) ?? false) - Number(dimmed?.has(a.id) ?? false))
     : []
-  const receivers = new Map(snap.offense.map((p) => [p.id, p.pos]))
+  const receivers = new Map(snap.offense.map((p) => [p.id, p.post ?? p.pos]))
 
   const line = (d: ResolvedDefender) => {
     if (d.kind === 'zone') {
@@ -40,14 +55,17 @@ export function DefenseLayer({ snap, phase, selectedId, highlight, under, render
         <>
           <Ghost at={d.pre} />
           <DropLine from={d.pre} to={d.post} />
+          {d.movedPost && <Ghost at={d.post} />}
         </>
       )
     }
-    if (d.kind === 'man') {
-      const target = d.manTargetId && receivers.get(d.manTargetId)
-      return target ? <ManLine from={d.pre} to={target} /> : null
-    }
-    return <RoleLine kind={d.kind} from={d.pre} to={d.post} />
+    const target = d.manTargetId && receivers.get(d.manTargetId)
+    return (
+      <>
+        {d.movedPost && <Ghost at={d.pre} />}
+        {d.kind !== 'man' ? <RoleLine kind={d.kind} from={d.spot} to={d.post} /> : target && <ManLine from={d.spot} to={target} />}
+      </>
+    )
   }
 
   return (
@@ -55,7 +73,7 @@ export function DefenseLayer({ snap, phase, selectedId, highlight, under, render
       <g pointerEvents="none">
         {zones.map((d) => (
           <g key={d.id} opacity={op(d.id)}>
-            <ZoneShape zone={d.zone!} highlighted={d.id === selectedId} />
+            <ZoneShape zone={d.zone!} highlighted={d.id === selectedId} open={d.window} />
           </g>
         ))}
       </g>
@@ -64,7 +82,7 @@ export function DefenseLayer({ snap, phase, selectedId, highlight, under, render
 
       <g pointerEvents="none">
         {post
-          ? snap.defense.map((d) => (
+          ? post.defense.map((d) => (
               <g key={d.id} opacity={op(d.id)}>
                 {line(d)}
               </g>
@@ -73,16 +91,16 @@ export function DefenseLayer({ snap, phase, selectedId, highlight, under, render
             snap.defense.filter((d) => d.moved).map((d) => <Ghost key={d.id} at={d.auto} />)}
       </g>
 
-      {snap.defense.map((d) => renderDefender(d, post && d.kind === 'zone' ? d.post : d.pre))}
+      {snap.defense.map((d) => renderDefender(d, defenderAt(d, phase)))}
 
       {children}
 
       {/* Los nombres van hasta arriba: nada los tapa. */}
       <g pointerEvents="none">
         {post &&
-          placeZoneLabels(snap).map((l) => (
+          placeZoneLabels(post, { view, size: tv ? TV_LABEL_SIZE : LABEL_SIZE }).map((l) => (
             <g key={l.id} opacity={op(l.id)}>
-              <ZoneLabel label={l} />
+              <ZoneLabel label={l} size={tv ? TV_LABEL_SIZE : LABEL_SIZE} />
             </g>
           ))}
       </g>

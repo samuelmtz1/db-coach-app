@@ -155,7 +155,7 @@ describe('alignDefense: todas las combinaciones', () => {
               }
             }
             // Post-snap: lo que se dibuja (el drop si juega zona, su lugar si no) tampoco se encima.
-            const drawn = s.defense.map((d) => (d.kind === 'zone' ? d.post : d.pre))
+            const drawn = s.defense.map((d) => d.spot)
             for (let i = 0; i < drawn.length; i++) {
               for (let j = i + 1; j < drawn.length; j++) {
                 const dist = Math.hypot(drawn[i].x - drawn[j].x, drawn[i].y - drawn[j].y)
@@ -223,6 +223,68 @@ describe('estructura de cada cover (Shotgun 2x2)', () => {
     expect(s.defense.filter((d) => d.kind === 'zone' && d.zone?.family !== 'deep')).toHaveLength(4)
     expect(s.defense.filter((d) => d.kind === 'rush')).toHaveLength(4)
     expect(s.defense.find((d) => d.id === 'CB_S')!.zone!.center.x).toBeGreaterThan(FIELD_WIDTH / 2)
+  })
+})
+
+describe('safeties en Cover 2, 4 y 6: siguen a los receptores y al balón', () => {
+  const isSafety = (d: DefenseSnapshot['defense'][number]) =>
+    d.zone?.id.startsWith('deepHalf') || (d.zone?.id.startsWith('deepQuarter') && d.zone.id.endsWith('inside'))
+  const safeties = (f: string, c: string, form: string, hash: Hash) => snap(f, c, form, hash).defense.filter(isSafety)
+
+  for (const f of FRONTS) {
+    for (const c of ['cover-2', 'cover-4', 'cover-6']) {
+      it(`${f.name} + ${c}: sobre el #2 de su lado; sin #2, entre el #1 y la línea`, () => {
+        for (const form of FORMATIONS) {
+          for (const hash of HASHES) {
+            const { receivers, strength } = strengthOf(form.id, hash)
+            const tackle = (left: boolean) => placeOffense(form, hash).find((p) => p.id === (left ? 'LT' : 'RT'))!.pos.x
+            for (const d of safeties(f.id, c, form.id, hash)) {
+              const strong = d.zone!.id.includes('-S')
+              const side = strong === (strength === 'R') ? 'R' : 'L'
+              const [one, two] = receivers[side].map((p) => p.pos.x)
+              const where = `${d.id} ${form.name} hash ${hash}`
+              if (two !== undefined) {
+                expect(Math.abs(d.pre.x - two), where).toBeLessThanOrEqual(2)
+              } else {
+                expect(d.pre.x, where).toBeGreaterThan(Math.min(one, tackle(side === 'L')))
+                expect(d.pre.x, where).toBeLessThan(Math.max(one, tackle(side === 'L')))
+              }
+            }
+          }
+        }
+      })
+
+      it(`${f.name} + ${c}: cambian de lugar con la formación y con el hash, antes y después del snap`, () => {
+        const place = (form: string, hash: Hash) =>
+          Object.fromEntries(safeties(f.id, c, form, hash).map((d) => [d.id, [d.pre.x, d.post.x]]))
+        const base = place('shotgun-2x2', 'M')
+        const strongId = safeties(f.id, c, 'shotgun-2x2', 'M').find((d) => d.zone!.id.includes('-S'))?.id
+        for (const [id, [pre]] of Object.entries(base)) {
+          expect(Math.abs(pre - place('shotgun-2x2', 'L')[id][0]), `${id} hash`).toBeGreaterThan(1.5)
+        }
+        if (strongId) {
+          for (const i of [0, 1]) expect(Math.abs(base[strongId][i] - place('bunch', 'M')[strongId][i])).toBeGreaterThan(1.5)
+        }
+        const moves = Object.keys(base).some((id) => Math.abs(base[id][1] - place('shotgun-2x2', 'L')[id][1]) > 1.5)
+        expect(moves, 'el drop también cambia con el hash').toBe(true)
+      })
+    }
+  }
+
+  it('el drop se queda dentro de su zona', () => {
+    for (const f of FRONTS) {
+      for (const c of ['cover-2', 'cover-4', 'cover-6']) {
+        for (const form of FORMATIONS) {
+          for (const hash of HASHES) {
+            for (const d of safeties(f.id, c, form.id, hash)) {
+              const z = d.zone!
+              const inside = ((d.post.x - z.center.x) / z.rx) ** 2 + ((d.post.y - z.center.y) / z.ry) ** 2
+              expect(inside, `${f.name} ${c} ${d.id} ${form.name} ${hash}`).toBeLessThanOrEqual(1)
+            }
+          }
+        }
+      }
+    }
   })
 })
 
@@ -302,31 +364,6 @@ describe('alineación', () => {
       { x: 20.5, y: 5 },
     ])
     expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(2.1)
-  })
-})
-
-describe('overrides (arrastrar defensores)', () => {
-  it('mueve la alineación pre-snap sin cambiar el rol', () => {
-    const base = snap('4-3-4', 'cover-3')
-    const moved = alignDefense(front('4-3-4'), 'cover-3', ASSIGNMENTS['4-3-4']['cover-3'], shotgun2x2, 'M', {
-      SS: { x: 30, y: 10 },
-    })
-    const a = base.defense.find((d) => d.id === 'SS')!
-    const b = moved.defense.find((d) => d.id === 'SS')!
-    expect(b.pre).toEqual({ x: 30, y: 10 })
-    expect(b.auto).toEqual(a.pre)
-    expect(b.moved).toBe(true)
-    expect(b.roleLabel).toBe(a.roleLabel)
-    expect(b.post).toEqual(a.post)
-    expect(moved.defense.filter((d) => d.moved).map((d) => d.id)).toEqual(['SS'])
-  })
-
-  it('un rusher movido rushea desde su nueva posición', () => {
-    const moved = alignDefense(front('4-3-4'), 'cover-3', ASSIGNMENTS['4-3-4']['cover-3'], shotgun2x2, 'M', {
-      DE_S: { x: 40, y: 3 },
-    })
-    const de = moved.defense.find((d) => d.id === 'DE_S')!
-    expect(Math.hypot(de.post.x - 40, de.post.y - 3)).toBeCloseTo(3, 5)
   })
 })
 

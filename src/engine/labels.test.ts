@@ -42,7 +42,7 @@ describe('nombres de zona', () => {
             expect(labels.map((l) => l.text).sort(), where).toEqual(snap.defense.flatMap((d) => d.zone?.label ?? []).sort())
 
             const players = [
-              ...snap.defense.map((d) => ({ id: d.id, at: d.kind === 'zone' ? d.post : d.pre, r: 1.2 })),
+              ...snap.defense.map((d) => ({ id: d.id, at: d.spot, r: 1.2 })),
               ...snap.offense.map((o) => ({ id: o.id, at: o.pos, r: o.lineman ? 0.91 : 1.06 })),
             ]
             for (const l of labels) {

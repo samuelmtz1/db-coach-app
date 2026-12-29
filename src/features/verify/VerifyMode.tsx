@@ -7,10 +7,10 @@ import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS, VERIFY_FORMATION_ID } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import { FIELD_COLORS, colorFor } from '../../data/theme'
-import { useLabStore } from '../../store/labStore'
+import { useLabStore } from '../../store/fieldStore'
 import { comboKey, useVerifyStore } from '../../store/verifyStore'
-import { HASH_OPTIONS } from '../coverage-lab/CoverageLab'
 import { Diagram } from '../coverage-lab/Diagram'
+import { HASH_OPTIONS } from '../shared/options'
 import { BASE_FRONT, buildChecklist, buildSummary, comboProgress, filterChecklist, rowState, type ChecklistRow, type Combo, type Progress } from './checklist'
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
@@ -62,10 +62,13 @@ export function VerifyMode() {
   // El link navega a #coberturas; antes deja lista la misma situación en ese tab.
   const openInLab = () => {
     const lab = useLabStore.getState()
-    lab.setFront(combo.front.id)
-    lab.setCoverage(combo.coverage.id)
-    lab.setFormation(formation.id)
-    lab.setHash(v.view.hash)
+    lab.setSituation({
+      frontId: combo.front.id,
+      coverageId: combo.coverage.id,
+      formationId: formation.id,
+      hash: v.view.hash,
+      flipped: undefined,
+    })
   }
 
   const pendingRows = combo.rows.filter((r) => {
@@ -360,7 +363,7 @@ function Row({ row, comboKey: key, selected, onSelect }: RowProps) {
           type="button"
           onClick={onSelect}
           aria-pressed={selected}
-          aria-label={`Resaltar ${row.name} en el diagrama`}
+          title="Resaltar en el diagrama"
           className="flex min-h-11 min-w-0 flex-1 basis-60 items-center gap-3 rounded-md text-left"
         >
           <span
