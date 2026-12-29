@@ -106,6 +106,8 @@ export async function drag(page: Page, id: string, dx: number, dy: number) {
 
 /** Sin violaciones de accesibilidad (WCAG 2.1 AA) y sin desborde horizontal. */
 export async function checkView(page: Page) {
+  // A media transición, un botón que cambia de color todavía no tiene su contraste final.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)))
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect.soft(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([])
   expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
