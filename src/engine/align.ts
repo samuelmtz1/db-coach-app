@@ -1,14 +1,17 @@
 import { OL_SPACING, ballX as hashToBallX, clampX, hashX, resolveSide, sign, techDx } from './geometry'
+import { applyAdjustment, classifyShape } from './adjust'
 import { resolveBoardOffense } from './board'
 import { leavesWindow } from './moves'
-import { detectStrength, findReceiver, placeOffense, type StrengthResult } from './strength'
+import { detectStrength, findReceiver, isBack, placeOffense, type StrengthResult } from './strength'
 import { resolveZone, zoneLabel } from './zones'
 import type {
+  Adjustment,
   AlignRule,
   Assignment,
   DefenseSnapshot,
   Formation,
   Front,
+  FrontPlayer,
   Hash,
   Moves,
   Point,
@@ -16,7 +19,10 @@ import type {
   RelSide,
   ResolvedDefender,
   ResolvedOffense,
+  Role,
+  Shape,
   Side,
+  ZoneSpec,
 } from './types'
 
 interface Ctx {
@@ -35,7 +41,8 @@ const sideName = (rel: RelSide) => (rel === 'S' ? 'strong' : 'weak')
 
 /** "#2 strong", "RB", "FB". Con `role`, en el formato de los roles: "#2 Strong". */
 export function receiverName(ref: ReceiverRef, role = false): string {
-  if (ref === 'RB' || ref === 'FB') return ref
+  if (ref === 'B3') return 'tercer back'
+  if (isBack(ref)) return ref
   const side = ref[0] === 'S' ? 'strong' : 'weak'
   return `#${ref[1]} ${role ? side[0].toUpperCase() + side.slice(1) : side}`
 }
@@ -99,7 +106,7 @@ function alignPoint(rule: AlignRule, ctx: Ctx): Aligned {
       const rec = findReceiver(rule.rec, ctx.str, ctx.offense)
       if (!rec) {
         // Sin ese receptor (p. ej. no hay #3): se queda en el apex de su lado.
-        const relSide: RelSide = rule.rec === 'RB' || rule.rec === 'FB' ? 'S' : (rule.rec[0] as RelSide)
+        const relSide: RelSide = isBack(rule.rec) ? 'S' : (rule.rec[0] as RelSide)
         const apex = alignPoint({ ref: 'apex', side: relSide, depth: rule.depth }, ctx)
         return { point: apex.point, label: `${apex.label} (no hay ${receiverName(rule.rec)})` }
       }
@@ -118,15 +125,23 @@ function alignPoint(rule: AlignRule, ctx: Ctx): Aligned {
   }
 }
 
+/** El receptor que le toca a un defensor en man, contando sus alternativas. */
+function manRef(role: Role & { kind: 'man' }, ctx: Ctx): ReceiverRef | undefined {
+  return [role.target, ...(role.fallback ?? [])].find((ref) => findReceiver(ref, ctx.str, ctx.offense))
+}
+
 /**
  * Un man que se alinea sobre su receptor y ese receptor no existe: si su fallback sí existe
  * (p. ej. no hay #2 weak pero sí FB), se alinea sobre el fallback en lugar de irse al apex.
+ * Si se queda sin nadie y le toca una zona, vuelve a la alineación base del frente.
  */
-function manAwareRule(rule: AlignRule, a: Assignment, ctx: Ctx): AlignRule {
-  if (a.role.kind !== 'man' || rule.ref !== 'receiver' || rule.rec !== a.role.target) return rule
-  if (findReceiver(rule.rec, ctx.str, ctx.offense)) return rule
-  const alt = a.role.fallback?.find((ref) => findReceiver(ref, ctx.str, ctx.offense))
-  return alt ? { ...rule, rec: alt } : rule
+function manAwareRule(fp: FrontPlayer, a: Assignment, ctx: Ctx): AlignRule {
+  const rule = a.align ?? fp.align
+  if (a.role.kind !== 'man') return rule
+  const ref = manRef(a.role, ctx)
+  if (!ref && a.role.spare) return fp.align
+  if (rule.ref !== 'receiver' || rule.rec !== a.role.target) return rule
+  return ref ? { ...rule, rec: ref } : rule
 }
 
 /** Punto a `dist` yardas de `from` en dirección a `to`. */
@@ -165,10 +180,14 @@ export function separate(points: Point[], gap = MIN_GAP): Point[] {
 
 export class MissingAssignmentError extends Error {}
 
+/** Da el ajuste que toca contra esa ofensiva. Sin esta función, la defensa se queda en Base. */
+export type PickAdjustment = (shape: Shape) => Adjustment | undefined
+
 /**
  * Corazón del motor: frente + cover + formación + hash → posiciones pre y post snap,
  * zonas y asignaciones man de los 11 defensores.
  * `moves` pone a mano a algunos jugadores, antes o después del snap, sin cambiar su responsabilidad.
+ * `adjust` elige el ajuste según cómo se alinea la ofensiva.
  */
 export function alignDefense(
   front: Front,
@@ -177,6 +196,7 @@ export function alignDefense(
   formation: Formation,
   hash: Hash,
   moves: Moves = {},
+  adjust?: PickAdjustment,
 ): DefenseSnapshot {
   const ball = hashToBallX(hash)
   const placed = placeOffense(formation, hash)
@@ -185,7 +205,7 @@ export function alignDefense(
   const offense = placed.some((p) => moved[p.id])
     ? resolveBoardOffense(placed.map((p) => ({ ...p, pos: moved[p.id] ?? p.pos })), ball)
     : placed
-  return alignAgainst(front, coverageId, assignments, offense, ball, moves)
+  return alignAgainst(front, coverageId, assignments, offense, ball, moves, adjust)
 }
 
 /**
@@ -199,6 +219,7 @@ export function alignAgainst(
   offense: ResolvedOffense[],
   ball: number,
   moves: Moves = {},
+  adjust?: PickAdjustment,
 ): DefenseSnapshot {
   if (!assignments) {
     throw new MissingAssignmentError(`Sin asignaciones para ${front.name} + ${coverageId}`)
@@ -207,10 +228,15 @@ export function alignAgainst(
   const qbPlayer = offense.find((p) => p.backfield && !p.eligible)
   const ctx: Ctx = { ball, str, offense, qb: qbPlayer?.pos ?? { x: ball, y: -5 } }
 
+  for (const fp of front.players) {
+    if (!assignments[fp.id]) throw new MissingAssignmentError(`${fp.id} sin asignación en ${front.name} + ${coverageId}`)
+  }
+  const adjustment = adjust?.(classifyShape(offense, ball))
+  const { assignments: now, applied } = applyAdjustment(assignments, adjustment, (role) => manRef(role, ctx))
+
   const rows = front.players.map((fp) => {
-    const a = assignments[fp.id]
-    if (!a) throw new MissingAssignmentError(`${fp.id} sin asignación en ${front.name} + ${coverageId}`)
-    return { fp, a, aligned: alignPoint(manAwareRule(a.align ?? fp.align, a, ctx), ctx) }
+    const a = now[fp.id]
+    return { fp, a, aligned: alignPoint(manAwareRule(fp, a, ctx), ctx) }
   })
   const autos = separate(rows.map((r) => r.aligned.point))
 
@@ -223,6 +249,7 @@ export function alignAgainst(
     const pre = override ?? auto
     const spot = after[fp.id]
     const start = spot ?? pre
+    const rule = applied[fp.id]
     const base = {
       id: fp.id,
       pos: fp.pos,
@@ -235,20 +262,32 @@ export function alignAgainst(
       window: false,
       alignLabel: aligned.label,
       hybrid: Boolean(a.hybrid),
+      ...(rule && { note: rule.note }),
+      ...(rule?.help && {
+        help: {
+          kind: rule.help.kind,
+          text: rule.help.text,
+          to: rule.help.rec.flatMap((ref) => findReceiver(ref, str, offense)?.id ?? []),
+        },
+      }),
     }
     const blitzTo = toward(start, qbNow, Math.max(0, Math.hypot(start.x - qbNow.x, start.y - qbNow.y) - 1.5))
 
+    const playZone = (spec: ZoneSpec): ResolvedDefender => {
+      const zone = resolveZone(spec, str.strength, ball, auto.x, spec.toward && findReceiver(spec.toward.rec, str, offense)?.pos.x)
+      return { ...base, kind: 'zone', roleLabel: zoneLabel(spec), zone, post: zone.drop, spot: spot ?? zone.drop, window: Boolean(spot) && leavesWindow(zone, start) }
+    }
+
     switch (a.role.kind) {
-      case 'zone': {
-        const zone = resolveZone(a.role.zone, str.strength, ball, auto.x)
-        return { ...base, kind: 'zone', roleLabel: zoneLabel(a.role.zone), zone, post: zone.drop, spot: spot ?? zone.drop, window: Boolean(spot) && leavesWindow(zone, start) }
-      }
+      case 'zone':
+        return playZone(a.role.zone)
       case 'man': {
-        const refs = [a.role.target, ...(a.role.fallback ?? [])]
-        for (const ref of refs) {
-          const target = findReceiver(ref, str, offense)
-          if (target) return { ...base, kind: 'man', roleLabel: `Man ${receiverName(ref, true)}`, manTargetId: target.id, post: start }
+        const ref = manRef(a.role, ctx)
+        if (ref) {
+          const target = findReceiver(ref, str, offense)!
+          return { ...base, kind: 'man', roleLabel: `Man ${receiverName(ref, true)}`, manTargetId: target.id, post: start }
         }
+        if (a.role.spare) return playZone(a.role.spare)
         // Nadie a quien cubrir en esta formación: se suma a la presión.
         return { ...base, kind: 'blitz', roleLabel: `Blitz (no hay ${receiverName(a.role.target)})`, post: blitzTo }
       }
@@ -265,5 +304,6 @@ export function alignAgainst(
     strengthReason: str.reason,
     offense: offense.map((p) => ({ ...p, post: after[p.id] ?? p.pos })),
     defense,
+    ...(adjustment && { adjustment }),
   }
 }

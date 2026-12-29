@@ -22,7 +22,7 @@ function pool(fronts = ['4-3-4'], covers = COVERAGES.map((c) => c.id), formation
             out.push({
               key: `${look}|${coverageId}`,
               look,
-              coverageId,
+              coverId: coverageId,
               snap: () => alignDefense(front, coverageId, ASSIGNMENTS[frontId][coverageId], flipped ? mirrorFormation(base) : base, hash),
             })
         }
@@ -61,7 +61,7 @@ describe('las respuestas salen del motor', () => {
   it('¿Qué cover es?: el cover de la situación vale, y solo los que se ven igual también', () => {
     for (const q of questions.filter((x) => x.kind === 'cover')) {
       const s = byKey.get(q.situation)!
-      expect(q.answers).toContain(s.coverageId)
+      expect(q.answers).toContain(s.coverId)
       expect(q.options).toEqual(COVERAGES.map((c) => c.id))
       for (const c of COVERAGES) {
         const other = byKey.get(`${s.look}|${c.id}`)!

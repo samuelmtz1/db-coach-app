@@ -7,10 +7,11 @@ Eliges un frente, un cover y una formación ofensiva, y ves la alineación, las 
 
 **App:** https://samuelmtz1.github.io/db-coach-app/
 
-## Qué hay hoy (v1.4.0)
-- Tab **Coberturas**: 6 frentes × 5 covers contra 6 formaciones, con balón en hash izquierdo, centro o hash derecho.
+## Qué hay hoy (v1.5.0)
+- Tab **Coberturas**: 6 frentes × 8 covers (con Sky, Buzz y Cloud) contra 9 formaciones, con balón en hash izquierdo, centro o hash derecho.
+- **Con ajuste**: cómo cambia la defensa contra Trips o Bunch.
 - Toggle **Pre-snap / Post-snap** (también con la barra espaciadora en teclado).
-- Toca un defensor para ver su responsabilidad. Arrastra a cualquier jugador antes o después del snap: si un defensor deja su zona, se marca la ventana. **Reset** regresa todo.
+- Toca un defensor para ver su ficha: ojos, leverage, ayuda y error común. Arrastra a cualquier jugador antes o después del snap: si un defensor deja su zona, se marca la ventana. **Reset** regresa todo.
 - **Ocultar respuesta**, **Enfocar**, **Lápiz** y **Presentar** (pantalla completa para la TV).
 - Tab **Comparar**: dos campos lado a lado con los cambios resaltados.
 - Tab **Whiteboard**: formaciones que se arrastran, 12 rutas, motion, lápiz y la defensa encima.

@@ -14,14 +14,15 @@ import { useCompareStore, type CompareDim } from '../../store/compareStore'
 import { Diagram } from '../coverage-lab/Diagram'
 import type { Situation } from '../shared/situation'
 import { solve, type SolveResult } from '../shared/solve'
-import { DIMS, DIM_ORDER, HASH_LABELS, nextOption, optionLabel, paneOptions, sideSituation } from './compare'
+import { DIMS, DIM_ORDER, HASH_LABELS, adjustmentOf, currentOption, nextOption, optionLabel, paneOptions, sideSituation } from './compare'
 
 /** Columnas del selector de A / B según cuántas opciones tiene la dimensión. */
-const PANE_COLUMNS: Record<CompareDim, 3 | 5 | 6> = { coverage: 5, formation: 6, front: 6, hash: 3 }
+const PANE_COLUMNS: Record<CompareDim, 2 | 3 | 4 | 5 | 6> = { coverage: 4, formation: 5, front: 6, hash: 3, adjust: 2 }
 
 export function ComparePage() {
   const s = useCompareStore()
   const base: Situation = { frontId: s.frontId, coverageId: s.coverageId, formationId: s.formationId, hash: s.hash }
+  const adjustment = s.dim === 'adjust' ? adjustmentOf(base) : undefined
   const sitA = sideSituation(base, s.dim, s.a)
   const sitB = sideSituation(base, s.dim, s.b)
   // Dos alineaciones de 11 jugadores: es barato recalcular en cada render.
@@ -34,12 +35,12 @@ export function ComparePage() {
 
   const onDim = (dim: CompareDim) => {
     if (dim === s.dim) return
-    const current = String(base[DIMS[dim].key])
+    const current = currentOption(dim, base)
     s.setDim(dim, current, nextOption(dim, current))
   }
 
   const select = (id: string) => s.select(id === s.selectedId ? null : id)
-  const fixed = DIM_ORDER.filter((d) => d !== s.dim)
+  const fixed = DIM_ORDER.filter((d) => d !== s.dim && d !== 'adjust')
   const highlight = s.highlight && diff ? changed : undefined
   const sketch = useSketch([...Object.values(base), s.dim, s.a, s.b].join('|'))
 
@@ -53,10 +54,10 @@ export function ComparePage() {
           label="Qué cambia"
           value={s.dim}
           onChange={onDim}
-          columns={4}
+          columns={5}
           options={DIM_ORDER.map((d) => ({ value: d, label: DIMS[d].label }))}
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className={`grid grid-cols-1 gap-3 ${fixed.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
           {fixed.map((d) => (
             <SelectField
               key={d}
@@ -76,7 +77,7 @@ export function ComparePage() {
               {optionLabel(s.dim, s.a)} <span className="text-muted">vs</span> {optionLabel(s.dim, s.b)}
             </>
           }
-          detail={diffHeadline(diff, s.a === s.b)}
+          detail={adjustment?.reason ?? [adjustment?.adjustment?.title, diffHeadline(diff, s.a === s.b)].filter(Boolean).join(' · ')}
         />
         <div className="flex flex-wrap items-center gap-2">
           <SnapToggle phase={s.phase} onChange={s.setPhase} shortcut />
@@ -182,10 +183,11 @@ interface PaneProps {
 }
 
 function Pane({ side, dim, value, onChange, result, phase, selectedId, onSelect, highlight, situation, sketch }: PaneProps) {
-  const label = `Campo ${side}: ${optionLabel('front', situation.frontId)} · ${optionLabel('coverage', situation.coverageId)} vs ${optionLabel('formation', situation.formationId)}, ${HASH_LABELS[situation.hash]}`
+  const label = `Campo ${side}: ${optionLabel('front', situation.frontId)} · ${optionLabel('coverage', situation.coverageId)} vs ${optionLabel('formation', situation.formationId)}, ${HASH_LABELS[situation.hash]}${dim === 'adjust' ? `, ${optionLabel(dim, value)}` : ''}`
   return (
     <section aria-label={`Campo ${side}`} className="min-w-0">
-      <div className="mb-2 flex items-end gap-3">
+      {/* Alto fijo de dos renglones de botones: el campo no brinca al cambiar qué se compara. */}
+      <div className="mb-2 flex items-end gap-3 lg:min-h-[7.75rem]">
         <span
           className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-accent font-display text-2xl font-bold text-ink"
           aria-hidden="true"

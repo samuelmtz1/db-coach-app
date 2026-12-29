@@ -4,15 +4,19 @@ import { OptionGroup } from '../../components/ui/OptionGroup'
 import { SnapToggle } from '../../components/ui/SnapToggle'
 import { barButton, panelButton } from '../../components/ui/buttons'
 import { useMediaQuery } from '../../components/ui/useMediaQuery'
+import { classifyShape } from '../../engine/adjust'
 import { resolveBoardOffense, routeOffsets } from '../../engine/board'
 import { ballX } from '../../engine/geometry'
 import type { Hash } from '../../engine/types'
+import { adjustmentFor } from '../../data/adjustments'
 import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import { ROUTES } from '../../data/routes'
 import { boardMoves, boardPhase, useBoardStore, type PenColor, type Tool } from '../../store/boardStore'
-import { HASH_OPTIONS } from '../shared/options'
+import { AdjustOption } from '../shared/AdjustOption'
+import { CoverOptions } from '../shared/CoverOptions'
+import { FORMATION_OPTIONS, HASH_OPTIONS } from '../shared/options'
 import { SideOption } from '../shared/SideOption'
 import { solveAgainst } from '../shared/solve'
 import { BoardCanvas, PEN_COLORS } from './BoardCanvas'
@@ -38,7 +42,8 @@ export function Whiteboard() {
 
   const ball = ballX(doc.hash)
   const offense = resolveBoardOffense(doc.players, ball)
-  const result = ui.showDefense ? solveAgainst(ui.frontId, ui.coverageId, offense, ball, boardMoves(doc, ui)) : null
+  const result = ui.showDefense ? solveAgainst(ui.frontId, ui.coverageId, offense, ball, boardMoves(doc, ui), ui.adjusted) : null
+  const adjustment = adjustmentFor(ui.coverageId, classifyShape(offense, ball))
   const snap = result?.ok ? result.snap : null
 
   const moves = boardMoves(doc, ui)
@@ -204,6 +209,7 @@ export function Whiteboard() {
             <>
               {' '}
               <span className="text-muted">vs</span> {front.name} · {coverage.name}
+              {snap?.adjustment && ', con ajuste'}
             </>
           )}
         </h2>
@@ -286,8 +292,7 @@ export function Whiteboard() {
             label="Plantilla de formación"
             value={doc.formationId}
             onChange={(id) => store.loadFormation(id, doc.flipped)}
-            columns={2}
-            options={FORMATIONS.map((f) => ({ value: f.id, label: f.name, disabled: !f.available }))}
+            options={FORMATION_OPTIONS}
             note="Elegir una plantilla reacomoda a los dos equipos y borra rutas y motion."
           />
           <SideOption
@@ -323,12 +328,8 @@ export function Whiteboard() {
                   onChange={(frontId) => store.setUi({ frontId })}
                   options={FRONTS.map((f) => ({ value: f.id, label: f.name, disabled: !f.available, hint: f.personnel }))}
                 />
-                <OptionGroup
-                  label="Cover"
-                  value={ui.coverageId}
-                  onChange={(coverageId) => store.setUi({ coverageId })}
-                  options={COVERAGES.map((c) => ({ value: c.id, label: c.name.replace('Cover ', 'C'), disabled: !c.available, hint: c.summary }))}
-                />
+                <CoverOptions frontId={ui.frontId} coverageId={ui.coverageId} onChange={(coverageId) => store.setUi({ coverageId })} />
+                <AdjustOption found={adjustment} adjusted={ui.adjusted} onChange={(adjusted) => store.setUi({ adjusted })} />
               </>
             )}
           </fieldset>

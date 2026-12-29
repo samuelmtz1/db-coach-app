@@ -1,21 +1,24 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { FieldHeading } from '../../components/ui/FieldHeading'
 import { OptionGroup } from '../../components/ui/OptionGroup'
 import { SnapToggle } from '../../components/ui/SnapToggle'
-import { barButton, primaryButton, toggleButton } from '../../components/ui/buttons'
+import { barButton, panelButton, primaryButton, toggleButton } from '../../components/ui/buttons'
+import { SegmentedSwitch } from '../../components/ui/SegmentedSwitch'
+import { useMediaQuery } from '../../components/ui/useMediaQuery'
 import { useSnapShortcut } from '../../components/ui/useSnapShortcut'
 import { Legend } from '../../components/field/Legend'
 import { useSketch } from '../../components/field/useSketch'
 import type { Focus } from '../../engine/focus'
 import type { DefenseSnapshot, Hash } from '../../engine/types'
-import { COVERAGES } from '../../data/coverages'
-import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import { defenderShort, position } from '../../data/positions'
 import { useBoardStore } from '../../store/boardStore'
 import { useLabStore, usePresentStore } from '../../store/fieldStore'
-import { FOCUS_OPTIONS, HASH_OPTIONS } from '../shared/options'
+import { AdjustOption } from '../shared/AdjustOption'
+import { CoverOptions } from '../shared/CoverOptions'
+import { DbCard } from '../shared/DbCard'
+import { FOCUS_OPTIONS, FORMATION_OPTIONS, HASH_OPTIONS } from '../shared/options'
 import { SideOption } from '../shared/SideOption'
 import { pickSituation } from '../shared/situation'
 import { situationField } from '../shared/situationField'
@@ -28,6 +31,32 @@ export function CoverageLab() {
   const { snap, shown, concealed, moved, windows } = f
   const sketch = useSketch(f.key)
   const [confirming, setConfirming] = useState(false)
+  const [panel, setPanel] = useState<'Defensa' | 'Ofensiva'>('Defensa')
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const panelRef = useRef<HTMLElement>(null)
+
+  /** Suelta al defensor y deja el foco en el panel, que vuelve a mostrar la situación. */
+  const done = () => {
+    s.select(null)
+    panelRef.current?.focus({ preventScroll: true })
+  }
+  const chosen = shown?.defense.find((d) => d.id === s.selectedId)
+  const card = chosen && (
+    <DbCard
+      d={chosen}
+      snap={shown!}
+      action={
+        <button type="button" onClick={done} className={`${panelButton} px-5`}>
+          Listo
+        </button>
+      }
+    />
+  )
+  // A lo ancho, la ficha toma el lugar del panel. En una columna va bajo el campo, para no moverlo.
+  const beside = wide && card
+  // Las dos partes comparten lugar: el panel mide siempre lo mismo y el campo no brinca.
+  const section = (side: 'Defensa' | 'Ofensiva') =>
+    `[grid-area:1/1] grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 ${side === panel ? '' : 'invisible'}`
 
   useSnapShortcut(s.togglePhase)
 
@@ -39,32 +68,56 @@ export function CoverageLab() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-6">
-      <aside className="grid content-start gap-4 rounded-lg border border-line bg-panel p-4 sm:grid-cols-2 lg:grid-cols-1">
-        <OptionGroup
-          label="Frente"
-          value={s.frontId}
-          onChange={(frontId) => s.setSituation({ frontId })}
-          options={FRONTS.map((x) => ({ value: x.id, label: x.name, disabled: !x.available, hint: x.personnel }))}
-          note={f.front.personnel}
-        />
-        <OptionGroup
-          label="Cover"
-          value={s.coverageId}
-          onChange={(coverageId) => s.setSituation({ coverageId })}
-          muted={concealed}
-          options={COVERAGES.map((c) => ({ value: c.id, label: c.name.replace('Cover ', 'C'), disabled: !c.available, hint: c.summary }))}
-          note={concealed ? 'Respuesta oculta: aquí no se marca cuál es.' : f.coverage.summary}
-          noteLines={2}
-        />
-        <OptionGroup
-          label="Formación ofensiva"
-          value={s.formationId}
-          onChange={(formationId) => s.setSituation({ formationId })}
-          columns={2}
-          options={FORMATIONS.map((x) => ({ value: x.id, label: x.name, disabled: !x.available }))}
-        />
-        <SideOption formationId={s.formationId} flipped={s.flipped} onChange={(flipped) => s.setSituation({ flipped: flipped || undefined })} />
-        <OptionGroup<Hash> label="Balón en" value={s.hash} onChange={(hash) => s.setSituation({ hash })} options={HASH_OPTIONS} />
+      <aside
+        ref={panelRef}
+        tabIndex={-1}
+        aria-label={beside ? 'Ficha del defensor' : 'Situación'}
+        className="grid content-start gap-4 rounded-lg border border-line bg-panel p-4"
+      >
+        {beside ? (
+          card
+        ) : (
+          <>
+            <SegmentedSwitch label="Qué se elige" value={panel} onChange={setPanel} options={['Defensa', 'Ofensiva']} />
+            <div className="grid">
+              <div className={section('Defensa')}>
+                <OptionGroup
+                  label="Frente"
+                  value={s.frontId}
+                  onChange={(frontId) => s.setSituation({ frontId })}
+                  options={FRONTS.map((x) => ({ value: x.id, label: x.name, disabled: !x.available, hint: x.personnel }))}
+                  note={f.front.personnel}
+                />
+                <CoverOptions
+                  frontId={s.frontId}
+                  coverageId={s.coverageId}
+                  onChange={(coverageId) => s.setSituation({ coverageId })}
+                  concealed={concealed}
+                />
+                <AdjustOption
+                  found={f.adjustment}
+                  adjusted={s.adjusted}
+                  onChange={(adjusted) => s.setSituation({ adjusted: adjusted || undefined })}
+                  concealed={concealed}
+                />
+              </div>
+              <div className={section('Ofensiva')}>
+                <OptionGroup
+                  label="Formación ofensiva"
+                  value={s.formationId}
+                  onChange={(formationId) => s.setSituation({ formationId })}
+                  options={FORMATION_OPTIONS}
+                />
+                <SideOption
+                  formationId={s.formationId}
+                  flipped={s.flipped}
+                  onChange={(flipped) => s.setSituation({ flipped: flipped || undefined })}
+                />
+                <OptionGroup<Hash> label="Balón en" value={s.hash} onChange={(hash) => s.setSituation({ hash })} options={HASH_OPTIONS} />
+              </div>
+            </div>
+          </>
+        )}
       </aside>
 
       <section className="min-w-0" aria-label="Diagrama">
@@ -159,6 +212,8 @@ export function CoverageLab() {
           </div>
         </div>
 
+        {!wide && card && <div className="mt-3 rounded-lg border border-line bg-panel p-4">{card}</div>}
+
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           {concealed ? <p className="text-sm text-muted">Respuesta oculta: los colores aparecen con el snap.</p> : <Legend />}
           <p className="min-h-6 max-w-xl text-sm" aria-live="polite">
@@ -222,7 +277,7 @@ function SelectedText({ id, snap, phase, concealed }: SelectedProps) {
     <span className="text-muted">
       {concealed
         ? 'Pregunta qué cover es y haz el snap para mostrarlo.'
-        : 'Toca un defensor para ver su responsabilidad. Arrastra a cualquier jugador, antes o después del snap.'}
+        : 'Toca un defensor para ver su ficha. Arrastra a cualquier jugador, antes o después del snap.'}
     </span>
   )
 }

@@ -12,6 +12,7 @@ const LINES: { label: string; kind: LineKind }[] = [
   { label: 'Man', kind: 'man' },
   { label: 'Rush', kind: 'rush' },
   { label: 'Blitz', kind: 'blitz' },
+  { label: 'Ayuda del ajuste', kind: 'help' },
 ]
 
 export function Legend() {

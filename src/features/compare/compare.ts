@@ -1,16 +1,20 @@
 import type { Option } from '../../components/ui/OptionGroup'
+import { classifyShape } from '../../engine/adjust'
+import { ballX } from '../../engine/geometry'
+import { placeOffense } from '../../engine/strength'
 import type { Hash } from '../../engine/types'
+import { adjustmentFor } from '../../data/adjustments'
 import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
 import type { CompareDim } from '../../store/compareStore'
-import type { Situation } from '../shared/situation'
+import { formationOf, type Situation } from '../shared/situation'
 
 export const HASH_LABELS: Record<Hash, string> = { L: 'Hash izq.', M: 'Centro', R: 'Hash der.' }
 
 interface DimInfo {
   label: string
-  key: keyof Situation
+  key: Exclude<keyof Situation, 'flipped'>
   options: Option<string>[]
   /** Etiquetas cortas para los botones de A y B, que tienen menos ancho. */
   short?: (label: string) => string
@@ -39,14 +43,29 @@ export const DIMS: Record<CompareDim, DimInfo> = {
     key: 'hash',
     options: (['L', 'M', 'R'] as const).map((h) => ({ value: h, label: HASH_LABELS[h] })),
   },
+  adjust: {
+    label: 'Ajuste',
+    key: 'adjusted',
+    options: [
+      { value: 'base', label: 'Base' },
+      { value: 'on', label: 'Con ajuste' },
+    ],
+  },
 }
 
-export const DIM_ORDER: CompareDim[] = ['coverage', 'formation', 'front', 'hash']
+export const DIM_ORDER: CompareDim[] = ['coverage', 'formation', 'front', 'hash', 'adjust']
 
 /** Situación de un campo: la base, con la dimensión que cambia puesta en `value`. */
 export function sideSituation(base: Situation, dim: CompareDim, value: string): Situation {
-  return { ...base, [DIMS[dim].key]: value }
+  // Una cosa a la vez: el ajuste solo se ve cuando es lo que se compara.
+  return dim === 'adjust' ? { ...base, adjusted: value === 'on' || undefined } : { ...base, adjusted: undefined, [DIMS[dim].key]: value }
 }
+
+/** El valor de esa dimensión en la situación base, para que A empiece ahí. */
+export const currentOption = (dim: CompareDim, base: Situation): string => (dim === 'adjust' ? 'base' : String(base[DIMS[dim].key]))
+
+/** El ajuste que le toca a la situación, o por qué no tiene. */
+export const adjustmentOf = (s: Situation) => adjustmentFor(s.coverageId, classifyShape(placeOffense(formationOf(s), s.hash), ballX(s.hash)))
 
 /** El siguiente valor disponible después de `value`, para que A y B arranquen distintos. */
 export function nextOption(dim: CompareDim, value: string): string {

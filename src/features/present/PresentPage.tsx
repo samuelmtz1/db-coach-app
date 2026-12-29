@@ -7,6 +7,7 @@ import { usePresentStore } from '../../store/fieldStore'
 import { Diagram } from '../coverage-lab/Diagram'
 import { FOCUS_OPTIONS, HASH_OPTIONS } from '../shared/options'
 import { situationField } from '../shared/situationField'
+import { DbCard } from '../shared/DbCard'
 import { WakeLockNotice } from './WakeLockNotice'
 
 const COVERS = COVERAGES.filter((c) => c.available).map((c) => c.id)
@@ -22,6 +23,9 @@ export function PresentPage() {
   const { snap, concealed, moved, windows } = f
   const sketch = useSketch(f.key)
   const [choosing, setChoosing] = useState(false)
+  /** Ficha cerrada a mano: el defensor sigue elegido, sin nada encima del campo. */
+  const [closedFor, setClosedFor] = useState<string | null>(null)
+  const chosen = f.shown?.defense.find((d) => d.id === s.selectedId && d.id !== closedFor)
 
   const step = (by: 1 | -1) => {
     const i = COVERS.indexOf(s.coverageId)
@@ -38,6 +42,7 @@ export function PresentPage() {
     else if (e.key === 'ArrowLeft') step(-1)
     else if (e.key === 'Escape') {
       if (choosing) setChoosing(false)
+      else if (chosen) setClosedFor(chosen.id)
       else exit()
     } else if (e.code === 'Space' && e.target === document.body) s.togglePhase()
     else return
@@ -71,7 +76,10 @@ export function PresentPage() {
               snap={snap}
               phase={s.phase}
               selectedId={s.selectedId}
-              onSelect={(id) => s.select(id === s.selectedId ? null : id)}
+              onSelect={(id) => {
+                setClosedFor(null)
+                s.select(id === s.selectedId ? null : id)
+              }}
               onMove={s.move}
               view={f.view}
               dimmed={f.dimmed}
@@ -86,6 +94,24 @@ export function PresentPage() {
             </p>
           )}
         </div>
+        {/* En la esquina del backfield, del lado contrario al defensor: no tapa su zona. */}
+        {chosen && (
+          <aside
+            aria-label="Ficha del defensor"
+            className={`absolute bottom-2 max-h-[calc(100%-1rem)] w-88 max-w-[calc(100%-1rem)] overflow-y-auto portrait:inset-x-2 portrait:w-auto rounded-lg border border-line-strong bg-panel p-4 ${chosen.spot.x > snap!.ball.x ? 'left-2' : 'right-2'}`}
+          >
+            <DbCard
+              d={chosen}
+              snap={f.shown!}
+              tv
+              action={
+                <button type="button" onClick={() => setClosedFor(chosen.id)} className={tvButton}>
+                  Cerrar
+                </button>
+              }
+            />
+          </aside>
+        )}
         {/* Flota sobre el borde del campo: si lo empujara, el campo cambiaría de tamaño. */}
         {choosing && (
           <div role="group" aria-label="Enfocar" className="absolute bottom-2 flex gap-1.5 rounded-lg border border-line-strong bg-panel p-1.5">

@@ -6,6 +6,7 @@ import type { ResolvedZone, Side, ZoneFamily, ZoneSpec, ZoneType } from './types
 // (tercios, mitades, cuartos); las de abajo, al sideline o al balón.
 
 const FAMILY: Record<ZoneType, ZoneFamily> = {
+  deepMiddle: 'deep',
   deepThird: 'deep',
   deepHalf: 'deep',
   deepQuarter: 'deep',
@@ -16,6 +17,7 @@ const FAMILY: Record<ZoneType, ZoneFamily> = {
 }
 
 const NAME: Record<ZoneType, string> = {
+  deepMiddle: 'Deep Middle',
   deepThird: 'Deep 1/3',
   deepHalf: 'Deep 1/2',
   deepQuarter: 'Deep 1/4',
@@ -30,6 +32,8 @@ const DEEP_RY = 7
 const DEEP_DROP_Y = 13
 // En Cover 2 las mitades caen más hondo: el que cubre el hole queda justo debajo del safety.
 const HALF_DROP_Y = 15
+// En Cover 1 el FS está solo: más hondo, con el del hole debajo.
+const MIDDLE_DROP_Y = 16
 // Un safety cae derecho desde donde se alineó, sin salirse de su zona (yardas desde su sideline).
 const HALF_DROP_RANGE = [10, 20]
 const QUARTER_DROP_RANGE = [17, 23]
@@ -40,8 +44,11 @@ export function zoneLabel(spec: ZoneSpec): string {
   return `${NAME[spec.type]}${side}${slot}`
 }
 
-/** `alignX` = dónde se alinea el defensor que la juega. */
-export function resolveZone(spec: ZoneSpec, strength: Side, ballX: number, alignX: number): ResolvedZone {
+/**
+ * `alignX` = dónde se alinea el defensor que la juega.
+ * `towardX` = dónde está el receptor hacia el que se recorre, si la zona lo pide.
+ */
+export function resolveZone(spec: ZoneSpec, strength: Side, ballX: number, alignX: number, towardX?: number): ResolvedZone {
   const side: Side | null = spec.side === 'M' ? null : resolveSide(spec.side, strength)
   const s = side ? sign(side) : 0
   // Distancia medida desde el sideline de ese lado hacia adentro.
@@ -57,6 +64,11 @@ export function resolveZone(spec: ZoneSpec, strength: Side, ballX: number, align
   let drop: { x: number; y: number }
 
   switch (spec.type) {
+    case 'deepMiddle':
+      cx = FIELD_WIDTH / 2
+      ;[cy, rx, ry] = [DEEP_Y, FIELD_WIDTH / 3, DEEP_RY]
+      drop = { x: cx, y: MIDDLE_DROP_Y }
+      break
     case 'deepThird': {
       const third = FIELD_WIDTH / 3
       cx = side ? fromSideline(third / 2) : FIELD_WIDTH / 2
@@ -103,8 +115,17 @@ export function resolveZone(spec: ZoneSpec, strength: Side, ballX: number, align
       break
   }
 
+  if (spec.toward && towardX !== undefined) {
+    const shift = (towardX - drop.x) * spec.toward.pull
+    cx += shift
+    drop = { ...drop, x: drop.x + shift }
+  }
+
   return {
     id: `${spec.type}-${spec.side}${spec.slot ? `-${spec.slot}` : ''}`,
+    type: spec.type,
+    side: spec.side,
+    slot: spec.slot,
     family: FAMILY[spec.type],
     label: zoneLabel(spec),
     center: { x: cx, y: cy },

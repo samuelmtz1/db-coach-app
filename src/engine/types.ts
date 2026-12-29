@@ -55,9 +55,10 @@ export type Group = 'DL' | 'LB' | 'DB'
 /**
  * Receptor por lado y número de afuera hacia adentro: S1 = #1 del lado strong.
  * S4 y S5 solo aparecen en el whiteboard, cuando el coach junta receptores de un lado.
- * RB = corredor (o el primer back elegible); FB = el segundo back elegible (I-Form).
+ * RB = corredor (o el primer back elegible); FB = el segundo back elegible (I-Form);
+ * B3 = un tercer back, que solo aparece en el whiteboard.
  */
-export type ReceiverRef = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'W1' | 'W2' | 'W3' | 'RB' | 'FB'
+export type ReceiverRef = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'W1' | 'W2' | 'W3' | 'RB' | 'FB' | 'B3'
 
 export type AlignRule =
   /** Técnica de DL/LB relativa a la OL (0 = cabeza del centro, 5 = hombro externo del tackle...). */
@@ -90,6 +91,7 @@ export interface Front {
 }
 
 export type ZoneType =
+  | 'deepMiddle'
   | 'deepThird'
   | 'deepHalf'
   | 'deepQuarter'
@@ -106,12 +108,14 @@ export interface ZoneSpec {
   side: RelSide | 'M'
   /** Solo para deepQuarter: cuarto de afuera o de adentro. */
   slot?: 'outside' | 'inside'
+  /** La zona se recorre hacia un receptor: `pull` va de 0 (nada) a 1 (hasta él). */
+  toward?: { rec: ReceiverRef; pull: number }
 }
 
 export type Role =
   | { kind: 'zone'; zone: ZoneSpec }
-  /** Si `target` no existe en la formación, prueba `fallback` en orden; si ninguno existe, hace blitz. */
-  | { kind: 'man'; target: ReceiverRef; fallback?: ReceiverRef[] }
+  /** Si `target` no existe en la formación, prueba `fallback` en orden; si ninguno existe, juega `spare` o hace blitz. */
+  | { kind: 'man'; target: ReceiverRef; fallback?: ReceiverRef[]; spare?: ZoneSpec }
   | { kind: 'rush' }
   | { kind: 'blitz' }
 
@@ -126,9 +130,58 @@ export interface Assignment {
 export interface Coverage {
   id: string
   name: string
+  /** Covers que se enseñan con un mismo nombre (Cover 3) y en qué se distingue este (Sky). */
+  family?: string
+  variant?: string
   /** Descripción corta en español. */
   summary: string
   available: boolean
+}
+
+// ---------- Ajustes ----------
+
+/** Cómo se ve la ofensiva por posiciones, sin importar de qué plantilla salió. */
+export interface Shape {
+  /** Receptores del lado strong y del weak, sin contar backs. */
+  strong: number
+  weak: number
+  backs: number
+  /** Tres receptores strong apiñados. */
+  bunch: boolean
+}
+export type ShapeKind = 'trips' | 'bunch'
+
+/** Busca al defensor por lo que le toca hacer, no por su puesto: así una regla sirve para los 6 frentes. */
+export type RoleSelector = Pick<ZoneSpec, 'type' | 'side' | 'slot'> | { man: ReceiverRef }
+
+/** Ayuda que se dibuja como línea. No cambia la zona de nadie. */
+export interface Help {
+  kind: 'carry' | 'poach' | 'inOut'
+  rec: ReceiverRef[]
+  text: string
+}
+
+export interface AdjustmentRule {
+  id: string
+  /** El primero que exista en ese frente. */
+  who: RoleSelector[]
+  align?: AlignRule
+  toward?: ZoneSpec['toward']
+  help?: Help
+  /** Qué cambia para él, en una frase. */
+  note: string
+}
+
+export interface Adjustment {
+  id: string
+  /** Contra qué es, para listarlo: "Cover 2 contra Trips". */
+  name: string
+  coverages: string[]
+  when: ShapeKind
+  title: string
+  /** La línea que lo explica. */
+  explain: string
+  rules: AdjustmentRule[]
 }
 
 /** Jugadores puestos a mano: id → punto. */
@@ -156,7 +209,7 @@ export interface ResolvedOffense {
   lineman: boolean
 }
 
-export interface ResolvedZone {
+export interface ResolvedZone extends Pick<ZoneSpec, 'type' | 'side' | 'slot'> {
   id: string
   family: ZoneFamily
   label: string
@@ -192,6 +245,10 @@ export interface ResolvedDefender {
   /** id del jugador ofensivo cubierto en man. */
   manTargetId?: string
   hybrid: boolean
+  /** Qué le cambió el ajuste, si le cambió algo. */
+  note?: string
+  /** Su ayuda, con los ids de los jugadores a los que va. */
+  help?: { kind: Help['kind']; text: string; to: string[] }
 }
 
 export interface DefenseSnapshot {
@@ -200,11 +257,13 @@ export interface DefenseSnapshot {
   strengthReason: string
   offense: ResolvedOffense[]
   defense: ResolvedDefender[]
+  /** El ajuste aplicado, si se pidió y existe para esta formación. */
+  adjustment?: Adjustment
 }
 
 /** Un defensor con la respuesta oculta: solo su puesto y dónde se para. */
 export type HiddenDefender = Pick<ResolvedDefender, 'id' | 'pos' | 'group' | 'pre' | 'auto' | 'moved'>
 
-export interface HiddenSnapshot extends Omit<DefenseSnapshot, 'defense'> {
+export interface HiddenSnapshot extends Omit<DefenseSnapshot, 'defense' | 'adjustment'> {
   defense: HiddenDefender[]
 }

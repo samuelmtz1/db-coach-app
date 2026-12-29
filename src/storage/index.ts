@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { PersistStorage } from 'zustand/middleware'
+import type { PersistStorage, StorageValue } from 'zustand/middleware'
 
 // Todo lo que la app guarda en este dispositivo pasa por aquí. Reglas:
 // - Una llave publicada nunca cambia de formato: si hace falta otro, se estrena una llave nueva.
@@ -9,11 +9,20 @@ import type { PersistStorage } from 'zustand/middleware'
 export const KEYS = {
   lab: 'db-coach:lab',
   compare: 'db-coach:compare',
-  whiteboard: 'db-coach:whiteboard',
-  verify: 'db-coach:verify',
+  whiteboard: 'db-coach:whiteboard:v2',
+  verify: 'db-coach:verify:v2',
   present: 'db-coach:present',
   quiz: 'db-coach:quiz',
 } as const
+
+/**
+ * De dónde se copia una llave la primera vez que se abre. La anterior se queda como está,
+ * para la versión que la escribió: desde la v1.5.0 los covers tienen ids que las viejas no conocen.
+ */
+const COPIED_FROM: Record<string, string> = {
+  [KEYS.whiteboard]: 'db-coach:whiteboard',
+  [KEYS.verify]: 'db-coach:verify',
+}
 
 /** Versión del sobre de Zustand. No se sube: las versiones ya publicadas descartarían lo guardado. */
 const ENVELOPE_VERSION = 1
@@ -125,7 +134,7 @@ export function replaceStored(states: Record<string, unknown>): boolean {
   }
 }
 
-const OWN_KEY = new RegExp(`^(${[...Object.values(KEYS), PENDING].join('|')})(:original(-\\d+)?)?$`)
+const OWN_KEY = new RegExp(`^(${[...Object.values(KEYS), ...Object.values(COPIED_FROM), PENDING].join('|')})(:original(-\\d+)?)?$`)
 
 /** Borra lo que guardó DB Coach, con sus copias. Nada más: el dominio se comparte con otras páginas. */
 export function eraseAll() {
@@ -142,16 +151,34 @@ export function savedState<T>(clean: (state: unknown) => Cleaned<T>, label?: str
   /** Sin copia del original no se escribe encima de él. */
   let locked = false
 
+  const write = (key: string, value: StorageValue<T>) => {
+    try {
+      const current = localStorage.getItem(key)
+      if (followed.has(key) && current !== seen.get(key)) return catchUp(key, current)
+      const raw = JSON.stringify(value)
+      localStorage.setItem(key, raw)
+      seen.set(key, raw)
+      if (useStorageStatus.getState().problem) useStorageStatus.setState({ problem: null })
+    } catch (e) {
+      report(e)
+    }
+  }
+
   return {
     getItem: (key) => {
       let raw: string | null
+      let copying = false
       try {
         raw = localStorage.getItem(key)
+        if (raw === null && COPIED_FROM[key]) {
+          raw = localStorage.getItem(COPIED_FROM[key])
+          copying = raw !== null
+        }
       } catch (e) {
         report(e)
         return null
       }
-      seen.set(key, raw)
+      seen.set(key, copying ? null : raw)
       if (raw === null) return null
 
       let cleaned: Cleaned<T> = { state: null, intact: false }
@@ -162,24 +189,18 @@ export function savedState<T>(clean: (state: unknown) => Cleaned<T>, label?: str
         // JSON ilegible: se trata como dañado.
       }
       if (!cleaned.intact) {
-        locked = !setAside(key, raw)
+        // Si viene de la llave anterior, el original ya está a salvo ahí.
+        if (!copying) locked = !setAside(key, raw)
         if (label) useStorageStatus.setState((s) => ({ recovered: [...s.recovered, label] }))
       }
-      return cleaned.state && { state: cleaned.state, version: ENVELOPE_VERSION }
+      if (!cleaned.state) return null
+      const value = { state: cleaned.state, version: ENVELOPE_VERSION }
+      if (copying) write(key, value)
+      return value
     },
 
     setItem: (key, value) => {
-      if (locked) return
-      try {
-        const current = localStorage.getItem(key)
-        if (followed.has(key) && current !== seen.get(key)) return catchUp(key, current)
-        const raw = JSON.stringify(value)
-        localStorage.setItem(key, raw)
-        seen.set(key, raw)
-        if (useStorageStatus.getState().problem) useStorageStatus.setState({ problem: null })
-      } catch (e) {
-        report(e)
-      }
+      if (!locked) write(key, value)
     },
 
     removeItem: (key) => {

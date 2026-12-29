@@ -14,8 +14,8 @@ import type { DefenseSnapshot, Formation, Hash } from './types'
 const HASHES: Hash[] = ['L', 'M', 'R']
 const formation = (id: string) => FORMATIONS.find((f) => f.id === id)!
 
-function each(run: (s: DefenseSnapshot, where: string, f: Formation) => void) {
-  for (const front of FRONTS)
+function each(run: (s: DefenseSnapshot, where: string, f: Formation) => void, fronts = FRONTS) {
+  for (const front of fronts)
     for (const c of COVERAGES)
       for (const base of FORMATIONS)
         for (const f of base.symmetric ? [base] : [base, mirrorFormation(base)])
@@ -32,8 +32,8 @@ describe('lado de la formación', () => {
     expect(x('X')).toBeCloseTo(FIELD_WIDTH - 6, 5)
   })
 
-  it('solo 2x2 no tiene lado', () => {
-    expect(FORMATIONS.filter((f) => f.symmetric).map((f) => f.id)).toEqual(['shotgun-2x2'])
+  it('solo Shotgun 2x2 y Stack no tienen lado', () => {
+    expect(FORMATIONS.filter((f) => f.symmetric).map((f) => f.id)).toEqual(['shotgun-2x2', 'stack'])
   })
 
   it('volteada: 11 defensores sin encimarse antes ni después del snap, sin zona ni receptor repetidos', () => {
@@ -65,13 +65,13 @@ describe('respuesta oculta', () => {
     for (const front of FRONTS) {
       const shape = (c: string) =>
         concealSnapshot(alignDefense(front, c, ASSIGNMENTS[front.id][c], formation('shotgun-2x2'), 'M')).defense.map((d) => [d.id, d.pos, d.group, d.moved])
-      for (const c of COVERAGES) expect(shape(c.id), `${front.name} ${c.name}`).toEqual(shape('cover-3'))
+      for (const c of COVERAGES) expect(shape(c.id), `${front.name} ${c.name}`).toEqual(shape('cover-3-sky'))
     }
   })
 })
 
 describe('enfocar un lado', () => {
-  const at = (id: string, hash: Hash = 'M') => alignDefense(FRONTS[0], 'cover-3', ASSIGNMENTS['4-3-4']['cover-3'], formation(id), hash)
+  const at = (id: string, hash: Hash = 'M') => alignDefense(FRONTS[0], 'cover-3-sky', ASSIGNMENTS['4-3-4']['cover-3-sky'], formation(id), hash)
 
   it('agranda 1.29 veces en Shotgun y 1.21 en Pro/I, con la misma proporción del campo', () => {
     for (const side of ['S', 'W'] as const) {
@@ -98,7 +98,7 @@ describe('enfocar un lado', () => {
     })
   })
 
-  it('los nombres de sus zonas quedan completos dentro de la vista, también con letra de TV', () => {
+  it.each(FRONTS)('$name: los nombres de sus zonas quedan completos dentro de la vista, también con letra de TV', (front) => {
     each((s, where) => {
       for (const side of ['S', 'W'] as const) {
         const view = focusView(s, side)
@@ -111,7 +111,7 @@ describe('enfocar un lado', () => {
           }
         }
       }
-    })
+    }, [front])
   })
 
   it('Solo DBs atenúa a la línea y a los LBs, y cuenta al híbrido cuando la respuesta se ve', () => {

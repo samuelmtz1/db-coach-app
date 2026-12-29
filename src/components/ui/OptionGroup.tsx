@@ -12,13 +12,14 @@ interface Props<T extends string> {
   onChange: (value: T) => void
   columns?: Columns
   note?: string
-  /** 2 = reserva dos renglones, para notas que cambian de largo y empujarían el campo. */
-  noteLines?: 1 | 2
+  /** Renglones reservados, para notas que cambian de largo y empujarían lo de abajo. */
+  noteLines?: Lines
   /** Sin opción marcada: el grupo no aplica, o la respuesta está oculta. */
   muted?: boolean
 }
 
 type Columns = 2 | 3 | 4 | 5 | 6
+type Lines = 1 | 2 | 3 | 4
 
 // Clases completas (no armadas con template strings) para que Tailwind las encuentre.
 const GRID: Record<Columns, string> = {
@@ -28,6 +29,8 @@ const GRID: Record<Columns, string> = {
   5: 'grid-cols-5',
   6: 'grid-cols-3 sm:grid-cols-6',
 }
+
+const LINES: Record<Lines, string> = { 1: '', 2: 'min-h-[2lh]', 3: 'min-h-[3lh]', 4: 'min-h-[4lh]' }
 
 /** Grupo de botones excluyentes (tipo radio), cómodo para el dedo en iPad. */
 export function OptionGroup<T extends string>({ label, value, options, onChange, columns = 3, note, noteLines = 1, muted }: Props<T>) {
@@ -58,7 +61,7 @@ export function OptionGroup<T extends string>({ label, value, options, onChange,
           )
         })}
       </div>
-      {note && <p className={['mt-1.5 text-xs text-muted', noteLines === 2 ? 'min-h-[2lh]' : ''].join(' ')}>{note}</p>}
+      {note && <p className={`mt-1.5 text-xs text-muted ${LINES[noteLines]}`}>{note}</p>}
     </fieldset>
   )
 }

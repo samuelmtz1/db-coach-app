@@ -6,7 +6,7 @@ import { cleanBoard, useBoardStore, type SavedBoard } from '../../store/boardSto
 import { cleanVerify, useVerifyStore, type SavedVerify } from '../../store/verifyStore'
 
 /** Sube en cada versión que cambie el formato o agregue ids: así una app vieja sabe que no lo puede leer. */
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 
 export const MAX_BYTES = 5 * 1024 * 1024
 const MAX_DEPTH = 12
@@ -69,7 +69,8 @@ export function readBackup(text: string): ReadResult {
     return reject('Este respaldo es de una versión más nueva de DB Coach. Actualiza la app y vuelve a intentar. No se cambió nada.')
   }
   const { stores, exportedAt, appVersion } = file
-  if (file.schemaVersion !== SCHEMA_VERSION || !isPlainData(file) || !isRecord(stores)) return damaged
+  // El 1 es el de la v1.4: mismo formato, con un solo Cover 3. Se traduce al leerlo.
+  if (![1, SCHEMA_VERSION].includes(file.schemaVersion as number) || !isPlainData(file) || !isRecord(stores)) return damaged
   if (Object.keys(stores).sort().join() !== 'verify,whiteboard') return damaged
   if (typeof appVersion !== 'string' || typeof exportedAt !== 'string' || Number.isNaN(Date.parse(exportedAt))) return damaged
 

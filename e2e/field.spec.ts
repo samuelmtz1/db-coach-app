@@ -59,17 +59,18 @@ test('respuesta oculta: nada en la página dice el cover', async ({ page, site }
   await open(page, site)
   await button(page, 'C6').click()
   await button(page, 'Ocultar respuesta').click()
-  // Las ayudas de los botones describen los cinco covers por igual: no dicen cuál está puesto.
+  // Las ayudas de los botones describen todos los covers por igual: no dicen cuál está puesto.
   const html = (await page.locator('main').innerHTML()).replace(/ title="[^"]*"/g, '')
-  expect(html).not.toMatch(/Cover [02346]/)
+  expect(html).not.toMatch(/Cover \d/)
   expect(html).not.toMatch(/Deep 1\/|Hook\/Curl|Man #/)
-  expect(html).not.toMatch(/aria-(pressed|checked)="true"[^>]*>\s*C[02346]\b/)
+  expect(html).not.toMatch(/aria-(pressed|checked)="true"[^>]*>\s*C\d\b/)
   await button(page, 'Post-snap').click()
   await expect(page.getByRole('heading', { name: /Cover 6/ })).toBeVisible()
 })
 
 test('Abrir en Whiteboard lleva lo movido', async ({ page, site }) => {
   await open(page, site)
+  await button(page, 'Ofensiva').click()
   await button(page, 'Trips').click()
   await button(page, 'Post-snap').click()
   await drag(page, 'FS', 90, 90)
@@ -82,7 +83,7 @@ test('Presentar: siguiente, enfocar, lápiz y salir', async ({ page, site }) => 
   await open(page, site, 'presentar')
   const title = page.getByRole('heading', { level: 1 })
   // Cada cover nuevo llega con la respuesta oculta.
-  for (const [step, cover] of [['Siguiente', 'Cover 4'], ['Anterior', 'Cover 3']]) {
+  for (const [step, cover] of [['Siguiente', 'Cover 3 Buzz'], ['Anterior', 'Cover 3 Sky']]) {
     await button(page, step).click()
     await expect(title).not.toContainText('Cover')
     await button(page, 'Mostrar respuesta').click()

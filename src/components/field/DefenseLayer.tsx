@@ -3,7 +3,7 @@ import { isShown } from '../../engine/conceal'
 import type { FieldView } from '../../engine/focus'
 import { LABEL_SIZE, placeZoneLabels } from '../../engine/labels'
 import type { DefenseSnapshot, HiddenDefender, HiddenSnapshot, Phase, Point, ResolvedDefender } from '../../engine/types'
-import { DropLine, ManLine, RoleLine, ZoneLabel, ZoneShape } from './Overlays'
+import { DropLine, HelpLine, ManLine, RoleLine, ZoneLabel, ZoneShape } from './Overlays'
 import { Ghost } from './Players'
 
 export type AnySnapshot = DefenseSnapshot | HiddenSnapshot
@@ -47,6 +47,7 @@ export function DefenseLayer({ snap, phase, selectedId, dimmed, view, tv, under,
   const zones = post
     ? post.defense.filter((d) => d.zone).sort((a, b) => Number(dimmed?.has(b.id) ?? false) - Number(dimmed?.has(a.id) ?? false))
     : []
+  const labelSize = tv ? TV_LABEL_SIZE : LABEL_SIZE
   const receivers = new Map(snap.offense.map((p) => [p.id, p.post ?? p.pos]))
 
   const line = (d: ResolvedDefender) => {
@@ -68,6 +69,9 @@ export function DefenseLayer({ snap, phase, selectedId, dimmed, view, tv, under,
     )
   }
 
+  const help = (d: ResolvedDefender) =>
+    d.help?.to.map((id) => receivers.get(id)).map((at, i) => at && <HelpLine key={i} kind={d.help!.kind} text={d.help!.text} from={d.spot} to={at} size={labelSize} />)
+
   return (
     <>
       <g pointerEvents="none">
@@ -85,6 +89,7 @@ export function DefenseLayer({ snap, phase, selectedId, dimmed, view, tv, under,
           ? post.defense.map((d) => (
               <g key={d.id} opacity={op(d.id)}>
                 {line(d)}
+                {help(d)}
               </g>
             ))
           : // La silueta marca dónde lo pone la regla cuando el coach lo movió.
@@ -98,9 +103,9 @@ export function DefenseLayer({ snap, phase, selectedId, dimmed, view, tv, under,
       {/* Los nombres van hasta arriba: nada los tapa. */}
       <g pointerEvents="none">
         {post &&
-          placeZoneLabels(post, { view, size: tv ? TV_LABEL_SIZE : LABEL_SIZE }).map((l) => (
+          placeZoneLabels(post, { view, size: labelSize }).map((l) => (
             <g key={l.id} opacity={op(l.id)}>
-              <ZoneLabel label={l} size={tv ? TV_LABEL_SIZE : LABEL_SIZE} />
+              <ZoneLabel label={l} size={labelSize} />
             </g>
           ))}
       </g>

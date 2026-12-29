@@ -10,7 +10,8 @@ export interface QuizSituation {
   key: string
   /** Frente, formación, hash y lado: lo que comparten los covers que se pueden confundir. */
   look: string
-  coverageId: string
+  /** Lo que se contesta en "¿Qué cover es?". Varias variantes pueden compartir la misma respuesta. */
+  coverId: string
   snap: () => DefenseSnapshot
 }
 
@@ -78,7 +79,7 @@ export function sameLook(a: DefenseSnapshot, b: DefenseSnapshot, yards: number):
 
 export function buildQuestions(pool: QuizSituation[], { kinds, count, sameLookYards }: QuizConfig, seed: number): Question[] {
   const random = seeded(seed)
-  const covers = [...new Set(pool.map((s) => s.coverageId))]
+  const covers = [...new Set(pool.map((s) => s.coverId))]
   const looks = new Map<string, QuizSituation[]>()
   for (const s of pool) looks.set(s.look, [...(looks.get(s.look) ?? []), s])
   const cache = new Map<string, DefenseSnapshot>()
@@ -92,7 +93,7 @@ export function buildQuestions(pool: QuizSituation[], { kinds, count, sameLookYa
     cover: (s) => {
       if (covers.length < 2) return null
       const alike = looks.get(s.look)!.filter((o) => o === s || sameLook(snapOf(s), snapOf(o), sameLookYards))
-      return { kind: 'cover', situation: s.key, options: covers, answers: alike.map((o) => o.coverageId) }
+      return { kind: 'cover', situation: s.key, options: covers, answers: [...new Set(alike.map((o) => o.coverId))] }
     },
 
     role: (s) => {

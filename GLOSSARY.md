@@ -44,6 +44,31 @@ El recorrido de un defensor de su **Alineación** al punto donde juega su zona.
 **Híbrido**:
 Un linebacker que toma la **Responsabilidad** de un back en frentes con 3 DBs.
 
+**Familia**:
+Los covers que comparten número: Cover 3 agrupa Sky, Buzz y Cloud. Los demás son una familia de uno.
+_Avoid_: Tipo de cover
+
+**Variante**:
+Cada forma de jugar una **Familia**: Sky, Buzz o Cloud.
+_Avoid_: Subcover, versión (que es de la app)
+
+**Ajuste**:
+Lo que cambia de un **Cover** contra Trips o Bunch. Sin él, el cover se ve en **Base**.
+_Avoid_: Variante, check
+
+**Base**:
+Un **Cover** como se juega contra 2x2, sin **Ajuste**.
+
+**Poach**:
+**Ajuste** en que el safety weak toma al #3 strong si corre vertical.
+
+**In/out**:
+**Ajuste** contra Bunch en que dos defensores se reparten al que sale y al que entra.
+
+**Ficha**:
+Lo que se le explica a un defensor: ojos, leverage, ayuda y error común.
+_Avoid_: Panel, tarjeta
+
 ### Variantes de Cover 3
 
 Se distinguen por quién juega el curl/flat o el flat del lado strong.
@@ -53,7 +78,7 @@ El SS, o el **Híbrido** que hace su trabajo, toma el curl/flat strong.
 
 **Buzz**:
 El SS baja al hook/curl strong y un linebacker o el Nickel toma el curl/flat strong.
-_Avoid_: Sky (así se llama hoy, por error, en 4-2-5 y 3-3-5)
+_Avoid_: Sky (así se llamaba, por error, en 4-2-5 y 3-3-5 hasta la v1.4.1)
 
 **Cloud**:
 El CB strong toma el flat y un safety cubre su tercio profundo.

@@ -23,6 +23,7 @@ export function SideOption({ formationId, flipped = false, onChange }: Props) {
         { value: 'R', label: 'Derecha', disabled: fixed },
       ]}
       note={fixed ? `${formation?.name ?? 'Esta formación'} es igual de los dos lados.` : 'Hacia dónde van los tres receptores o el TE.'}
+      noteLines={2}
     />
   )
 }

@@ -53,7 +53,8 @@ Así el iPad cambia de versión al cerrar y abrir, sigue funcionando sin interne
 | v1.3.0 | Whiteboard: formaciones arrastrables, 12 rutas, motion, lápiz y overlay de la defensa |
 | v1.3.1 | Correcciones, recordar lo último, rutas a la mano, filtros en Verificar |
 | v1.4.0 | Presentar, Quiz, uso sin internet y respaldo |
-| v1.5.0 | Más covers y ajustes a Trips y Bunch |
+| v1.4.1 | Icono de la app |
+| v1.5.0 | Cover 1, variantes de Cover 3, ajustes a Trips y Bunch, ficha del DB |
 | v1.6.0 | Biblioteca de jugadas, plan de sesión e imagen para compartir |
 | v1.7.0 | Disfraz y lectura de rutas |
 | v2.0.0 | Animación |
@@ -67,6 +68,7 @@ Así el iPad cambia de versión al cerrar y abrir, sigue funcionando sin interne
   1. Entra a **Presentar**: la respuesta empieza oculta.
   2. Pregunta al DB qué cover cree que es y cuál es su responsabilidad.
   3. Toca **Snap** para revelar zonas y drops.
-  4. Arrastra a un defensor fuera de su zona: ¿qué ventana se abrió?
-  5. Cambia el hash y repite: ¿qué se movió y por qué?
-  6. Cierra con el **Quiz**.
+  4. Toca a un defensor: su ficha dice qué ve, su leverage, su ayuda y su error común.
+  5. Arrastra a un defensor fuera de su zona: ¿qué ventana se abrió?
+  6. Cambia el hash y repite: ¿qué se movió y por qué? En Coberturas, elige Trips o Bunch y compara **Base** con **Con ajuste**.
+  7. Cierra con el **Quiz**.

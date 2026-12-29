@@ -5,6 +5,22 @@ Todas las versiones siguen [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.P
 - **MENOR**: funcionalidad nueva compatible (tab, frente, cover, formación).
 - **MAYOR**: cambios que rompen lo anterior (p. ej. formato de jugadas guardadas).
 
+## [1.5.0] - 2026-12-28
+### Agregado
+- **Cover 1** en los 6 frentes: man con el FS solo en el centro profundo. Quien se queda sin hombre ayuda en el hole.
+- **Variantes de Cover 3**: Sky, Buzz y Cloud. Con Cover 1, de 30 combinaciones a 48.
+- **Ajustes** a Trips (también 3x1, Trips con TE y Empty) y a Bunch: 9, uno por cover o grupo de covers. Se prenden con **Base / Con ajuste** en Coberturas y Whiteboard, y dicen en una línea qué cambia. Si no hay ajuste, dicen por qué.
+- **Ficha del DB**: al tocar a un defensor se ve qué ve (ojos), leverage, ayuda y error común. En Presentar sale en la esquina contraria al defensor. No aparece con la respuesta oculta.
+- Tres formaciones: **Ace 2x2**, **Trips con TE** y **Stack 2x2**.
+- Comparar: **Ajuste**, para ver Base contra Con ajuste.
+- Verificar: los 9 ajustes se revisan aparte, una sola vez para los 6 frentes.
+- Quiz: opción de pedir la variante de Cover 3. Cover 1, Buzz y Cloud empiezan apagados.
+### Cambiado
+- Coberturas: el panel se divide en **Defensa** y **Ofensiva** para que todo quepa sin bajar la página.
+- La Cover 3 de 4-2-5 y 3-3-5 ahora se llama **Buzz**, que es lo que ya dibujaba. La alineación es la misma y tus marcas de Verificar se conservan.
+- Lo guardado en Whiteboard y Verificar pasa a llaves nuevas. Las anteriores quedan intactas, por si se regresa a la v1.4.1.
+- Un respaldo hecho en esta versión no se puede importar en una anterior. Los anteriores sí se importan aquí.
+
 ## [1.4.1] - 2026-12-28
 ### Agregado
 - Icono de la app para la pantalla de inicio: letras "DB" amarillas sobre el fondo oscuro.

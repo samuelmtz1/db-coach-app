@@ -1,6 +1,10 @@
 // Lógica pura del modo Verificar: arma la tabla de cada frente + cover y el resumen para el chat.
+import { classifyShape } from '../../engine/adjust'
 import { alignDefense } from '../../engine/align'
-import type { Coverage, Front, Group, RoleKind, ZoneFamily } from '../../engine/types'
+import { ballX } from '../../engine/geometry'
+import { placeOffense } from '../../engine/strength'
+import type { Adjustment, Coverage, DefenseSnapshot, Formation, Front, Group, RoleKind, ZoneFamily } from '../../engine/types'
+import { ADJUSTMENTS, adjustmentFor } from '../../data/adjustments'
 import { ASSIGNMENTS } from '../../data/assignments'
 import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS, VERIFY_FORMATION_ID } from '../../data/formations'
@@ -21,14 +25,19 @@ export interface ChecklistRow {
   alignLabel: string
   depth: number
   hybrid: boolean
+  /** Qué le cambia el ajuste. */
+  note?: string
   /** Lo que el coach aprueba al marcar ✔. Si cambia, la marca anterior deja de valer. */
   snapshot: string
 }
 
 export interface Combo {
   key: string
+  title: string
   front: Front
   coverage: Coverage
+  /** Si es un ajuste, solo trae a los que mueve. */
+  adjustment?: Adjustment
   rows: ChecklistRow[]
   error?: string
 }
@@ -37,34 +46,41 @@ export type RowState = 'pending' | 'ok' | 'fix' | 'changed'
 
 const formatDepth = (y: number) => `${Number(y.toFixed(1))} yd`
 
-/** Las 30 combinaciones, calculadas contra Shotgun 2x2 con balón al centro. */
+function rowsOf(snap: DefenseSnapshot): ChecklistRow[] {
+  return snap.defense.map((d) => {
+    const pos = position(d.pos)
+    const depth = Number(d.auto.y.toFixed(1))
+    const parts = [d.roleLabel, d.alignLabel, formatDepth(depth), d.hybrid && 'híbrido', d.help?.text, d.note]
+    return {
+      id: d.id,
+      name: pos.name,
+      short: pos.short,
+      group: d.group,
+      kind: d.kind,
+      family: d.zone?.family,
+      roleLabel: d.roleLabel,
+      alignLabel: d.alignLabel,
+      depth,
+      hybrid: d.hybrid,
+      note: d.note,
+      snapshot: parts.filter(Boolean).join(' | '),
+    }
+  })
+}
+
+const formationById = (id: string) => FORMATIONS.find((f) => f.id === id)!
+
+/** Las 48 combinaciones, calculadas contra Shotgun 2x2 con balón al centro. */
 export function buildChecklist(): Combo[] {
-  const formation = FORMATIONS.find((f) => f.id === VERIFY_FORMATION_ID)!
+  const formation = formationById(VERIFY_FORMATION_ID)
   return FRONTS.flatMap((front) =>
     COVERAGES.map((coverage) => {
-      const key = comboKey(front.id, coverage.id)
+      const base = { key: comboKey(front.id, coverage.id), title: `${front.name} + ${coverage.name}`, front, coverage }
       try {
         const snap = alignDefense(front, coverage.id, ASSIGNMENTS[front.id]?.[coverage.id], formation, 'M')
-        const rows = snap.defense.map((d) => {
-          const pos = position(d.pos)
-          const depth = Number(d.auto.y.toFixed(1))
-          return {
-            id: d.id,
-            name: pos.name,
-            short: pos.short,
-            group: d.group,
-            kind: d.kind,
-            family: d.zone?.family,
-            roleLabel: d.roleLabel,
-            alignLabel: d.alignLabel,
-            depth,
-            hybrid: d.hybrid,
-            snapshot: `${d.roleLabel} | ${d.alignLabel} | ${formatDepth(depth)}${d.hybrid ? ' | híbrido' : ''}`,
-          }
-        })
-        return { key, front, coverage, rows }
+        return { ...base, rows: rowsOf(snap) }
       } catch (e) {
-        return { key, front, coverage, rows: [], error: e instanceof Error ? e.message : String(e) }
+        return { ...base, rows: [], error: e instanceof Error ? e.message : String(e) }
       }
     }),
   )
@@ -72,6 +88,30 @@ export function buildChecklist(): Combo[] {
 
 /** El frente que Samuel revisa primero. */
 export const BASE_FRONT = FRONTS.find((f) => f.id === INITIAL_SITUATION.frontId)!
+
+export const adjustmentKey = (id: string) => `ajuste|${id}`
+
+/** Los ajustes: uno por renglón de la tabla, con los defensores que mueve. Valen para los 6 frentes; se ven con el base. */
+export function buildAdjustmentChecklist(): Combo[] {
+  return ADJUSTMENTS.map((adjustment) => {
+    const coverage = COVERAGES.find((c) => c.id === adjustment.coverages[0])!
+    const snap = alignDefense(BASE_FRONT, coverage.id, ASSIGNMENTS[BASE_FRONT.id][coverage.id], formationById(adjustment.when), 'M', {}, () => adjustment)
+    return {
+      key: adjustmentKey(adjustment.id),
+      title: adjustment.name,
+      front: BASE_FRONT,
+      coverage,
+      adjustment,
+      rows: rowsOf(snap).filter((r) => r.note),
+    }
+  })
+}
+
+/** Formaciones donde se puede ver un ajuste. */
+export const formationsFor = (combo: Combo): Formation[] =>
+  combo.adjustment
+    ? FORMATIONS.filter((f) => adjustmentFor(combo.coverage.id, classifyShape(placeOffense(f, 'M'), ballX('M'))).adjustment === combo.adjustment)
+    : FORMATIONS
 
 /** Lo que queda a la vista. Las marcas de lo oculto no se tocan: el resumen se arma siempre con la lista completa. */
 export function filterChecklist(combos: Combo[], filters: VerifyFilters): Combo[] {
@@ -118,6 +158,8 @@ export function viewSuffix(view: ViewRef): string {
   return ` (viendo ${name}, ${HASH_NAME[view.hash]})`
 }
 
+const summaryName = (c: Combo) => (c.adjustment ? `Ajuste: ${c.title}` : c.title)
+
 /** Texto para pegar en el chat: qué hay que corregir, con las notas del coach. */
 export function buildSummary(
   combos: Combo[],
@@ -126,19 +168,23 @@ export function buildSummary(
   version: string,
 ): string {
   const progress = combos.map((c) => ({ c, p: comboProgress(c, rows[c.key]) }))
-  const reviewed = progress.filter(({ p }) => p.total > 0 && p.pending === 0).length
+  const reviewed = (adjustments: boolean) => {
+    const list = progress.filter(({ c }) => Boolean(c.adjustment) === adjustments)
+    return `${list.filter(({ p }) => p.total > 0 && p.pending === 0).length}/${list.length}`
+  }
+  const withAdjustments = combos.some((c) => c.adjustment)
   const totalOk = progress.reduce((n, { p }) => n + p.ok, 0)
   const totalFix = progress.reduce((n, { p }) => n + p.fix, 0)
 
   const lines = [
     `DB Coach v${version} · Verificación (Shotgun 2x2, balón al centro)`,
-    `Revisadas: ${reviewed}/${combos.length} combinaciones · ${totalOk} OK · ${totalFix} por corregir`,
+    `Revisadas: ${reviewed(false)} combinaciones${withAdjustments ? ` y ${reviewed(true)} ajustes` : ''} · ${totalOk} OK · ${totalFix} por corregir`,
   ]
 
   for (const { c, p } of progress) {
     const note = notes[c.key]?.text.trim()
     if (p.fix === 0 && !note) continue
-    lines.push('', `${c.front.name} + ${c.coverage.name}`)
+    lines.push('', summaryName(c))
     for (const row of c.rows) {
       const check = rows[c.key]?.[row.id]
       if (rowState(row, check) !== 'fix') continue
@@ -148,7 +194,7 @@ export function buildSummary(
     if (note) lines.push(`  Nota general: ${note}${viewSuffix(notes[c.key].view)}`)
   }
 
-  const pending = progress.filter(({ p }) => p.pending > 0).map(({ c }) => `${c.front.name} + ${c.coverage.name}`)
+  const pending = progress.filter(({ p }) => p.pending > 0).map(({ c }) => summaryName(c))
   if (pending.length) lines.push('', `Sin terminar (${pending.length}): ${pending.join(', ')}`)
   return lines.join('\n')
 }

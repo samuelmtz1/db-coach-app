@@ -1,16 +1,17 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Phase } from '../engine/types'
-import { DIMS, DIM_ORDER, nextOption } from '../features/compare/compare'
+import { currentCover } from '../data/coverages'
+import { DIMS, DIM_ORDER, currentOption, nextOption } from '../features/compare/compare'
 import { INITIAL_SITUATION, pickSituation, sanitizeSituation, type Situation } from '../features/shared/situation'
 import { KEYS, isRecord, savedState, type Cleaned } from '../storage'
 
 /** Lo que cambia entre los dos campos. Todo lo demás es igual en los dos. */
-export type CompareDim = 'coverage' | 'formation' | 'front' | 'hash'
+export type CompareDim = 'coverage' | 'formation' | 'front' | 'hash' | 'adjust'
 
 interface CompareState extends Situation {
   dim: CompareDim
-  /** Valor de la dimensión que cambia en el campo A y en el B (id de cover, formación, frente o hash). */
+  /** Valor de la dimensión que cambia en el campo A y en el B (id de cover, formación, frente o hash; 'base' o 'on' en Ajuste). */
   a: string
   b: string
   phase: Phase
@@ -36,8 +37,9 @@ function cleanCompare(saved: unknown): Cleaned<SavedCompare> {
   const dim = DIM_ORDER.find((d) => d === saved.dim) ?? 'coverage'
   const known = (value: unknown): value is string => DIMS[dim].options.some((o) => o.value === value && !o.disabled)
   // Si A o B ya no existe, arrancan distintos: la situación base contra la siguiente opción.
-  const start = String(base[DIMS[dim].key])
-  const [a, b] = known(saved.a) && known(saved.b) ? [saved.a, saved.b] : [start, nextOption(dim, start)]
+  const start = currentOption(dim, base)
+  const [savedA, savedB] = [saved.a, saved.b].map((v) => (dim === 'coverage' ? currentCover(v, base.frontId) : v))
+  const [a, b] = known(savedA) && known(savedB) ? [savedA, savedB] : [start, nextOption(dim, start)]
   return { state: { ...base, dim, a, b }, intact: true }
 }
 
@@ -46,8 +48,8 @@ export const useCompareStore = create<CompareState>()(
     (set) => ({
       ...INITIAL_SITUATION,
       dim: 'coverage',
-      a: 'cover-3',
-      b: 'cover-4',
+      a: 'cover-3-sky',
+      b: 'cover-3-buzz',
       phase: 'post',
       selectedId: null,
       highlight: true,

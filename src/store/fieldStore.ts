@@ -46,7 +46,7 @@ function createFieldStore(key: string, startsHidden: boolean) {
           set((s) => ({
             ...patch,
             moves: noMoves(),
-            selectedId: 'hash' in patch ? s.selectedId : null,
+            selectedId: 'hash' in patch || 'adjusted' in patch ? s.selectedId : null,
             ...(startsHidden || s.hidden ? { phase: 'pre', hidden: true } : {}),
           })),
         setPhase: (phase) => set({ phase }),
@@ -56,7 +56,7 @@ function createFieldStore(key: string, startsHidden: boolean) {
         select: (selectedId) => set({ selectedId }),
         move: (id, to) => set((s) => ({ moves: { ...s.moves, [s.phase]: { ...s.moves[s.phase], [id]: to } } })),
         resetMoves: () => set({ moves: noMoves() }),
-        resetSituation: () => set({ ...INITIAL_SITUATION, flipped: undefined, ...fresh(), focus: 'all' }),
+        resetSituation: () => set({ ...INITIAL_SITUATION, flipped: undefined, adjusted: undefined, ...fresh(), focus: 'all' }),
       }),
       {
         // Solo la situación: siempre abre en pre-snap, sin elegir a nadie y sin jugadores movidos.

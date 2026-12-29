@@ -5,6 +5,7 @@ import { ballX } from '../engine/geometry'
 import { clampPlayer } from '../engine/moves'
 import { placeOffense } from '../engine/strength'
 import type { Hash, Moves, Overrides, Phase, Point } from '../engine/types'
+import { currentCover } from '../data/coverages'
 import { INITIAL_SITUATION, formationOf, isHash, sanitizeSituation } from '../features/shared/situation'
 import { KEYS, isRecord, savedState, type Cleaned } from '../storage'
 
@@ -55,6 +56,8 @@ export interface BoardUi {
   frontId: string
   coverageId: string
   phase: Phase
+  /** Con el ajuste contra Trips o Bunch, si la ofensiva lo pide. */
+  adjusted?: boolean
 }
 
 const HISTORY_LIMIT = 100
@@ -196,11 +199,13 @@ export const isBoardDoc = (x: unknown): x is BoardDoc =>
 export function cleanBoard(saved: unknown): Cleaned<SavedBoard> {
   if (!isRecord(saved) || !isBoardDoc(saved.doc)) return { state: null, intact: false }
   const ui = isRecord(saved.ui) ? saved.ui : {}
+  const { doc } = saved
+  const moved = doc.defense
   const { frontId, coverageId } = sanitizeSituation(ui)
   return {
     intact: true,
     state: {
-      doc: saved.doc,
+      doc: moved ? { ...doc, defense: { ...moved, coverageId: String(currentCover(moved.coverageId, moved.frontId)) } } : doc,
       ui: {
         tool: isTool(ui.tool) ? ui.tool : DEFAULT_UI.tool,
         dashed: typeof ui.dashed === 'boolean' ? ui.dashed : DEFAULT_UI.dashed,
@@ -209,6 +214,7 @@ export function cleanBoard(saved: unknown): Cleaned<SavedBoard> {
         frontId,
         coverageId,
         phase: ui.phase === 'pre' || ui.phase === 'post' ? ui.phase : DEFAULT_UI.phase,
+        ...(ui.adjusted === true ? { adjusted: true } : {}),
       },
     },
   }
