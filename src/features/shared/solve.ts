@@ -1,17 +1,10 @@
 import { alignAgainst, alignDefense, MissingAssignmentError } from '../../engine/align'
-import type { DefenseSnapshot, Hash, Overrides, ResolvedOffense } from '../../engine/types'
+import type { DefenseSnapshot, Overrides, ResolvedOffense } from '../../engine/types'
 import { ASSIGNMENTS } from '../../data/assignments'
 import { COVERAGES } from '../../data/coverages'
 import { FORMATIONS } from '../../data/formations'
 import { FRONTS } from '../../data/fronts'
-
-/** Frente + cover + formación + hash: todo lo que define un diagrama. */
-export interface Situation {
-  frontId: string
-  coverageId: string
-  formationId: string
-  hash: Hash
-}
+import type { Situation } from './situation'
 
 export type SolveResult = { ok: true; snap: DefenseSnapshot } | { ok: false; message: string }
 

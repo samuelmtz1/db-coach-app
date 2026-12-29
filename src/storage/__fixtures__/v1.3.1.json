@@ -1,0 +1,236 @@
+{
+ "db-coach:lab": {
+  "state": {
+   "frontId": "4-2-5",
+   "coverageId": "cover-2",
+   "formationId": "shotgun-2x2",
+   "hash": "M"
+  },
+  "version": 1
+ },
+ "db-coach:verify": {
+  "state": {
+   "frontId": "4-3-4",
+   "coverageId": "cover-3",
+   "rows": {
+    "4-3-4|cover-3": {
+     "SAM": {
+      "status": "fix",
+      "note": "Nota inventada",
+      "snapshot": "Hook/Curl Strong | 4-tech strong | 5 yd",
+      "view": {
+       "formationId": "shotgun-2x2",
+       "hash": "M"
+      }
+     }
+    }
+   },
+   "notes": {
+    "4-3-4|cover-3": {
+     "text": "Nota general inventada",
+     "view": {
+      "formationId": "shotgun-2x2",
+      "hash": "M"
+     }
+    }
+   }
+  },
+  "version": 1
+ },
+ "db-coach:whiteboard": {
+  "state": {
+   "doc": {
+    "schemaVersion": 1,
+    "formationId": "trips",
+    "hash": "M",
+    "players": [
+     {
+      "id": "LT",
+      "label": "",
+      "pos": {
+       "x": 22.46666666666667,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "LG",
+      "label": "",
+      "pos": {
+       "x": 24.566666666666666,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "C",
+      "label": "",
+      "pos": {
+       "x": 26.666666666666668,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "RG",
+      "label": "",
+      "pos": {
+       "x": 28.76666666666667,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "RT",
+      "label": "",
+      "pos": {
+       "x": 30.866666666666667,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "QB",
+      "label": "QB",
+      "pos": {
+       "x": 26.666666666666668,
+       "y": -5
+      },
+      "eligible": false,
+      "lineman": false
+     },
+     {
+      "id": "RB",
+      "label": "RB",
+      "pos": {
+       "x": 24.366666666666667,
+       "y": -5
+      },
+      "eligible": true,
+      "lineman": false
+     },
+     {
+      "id": "X",
+      "label": "X",
+      "pos": {
+       "x": 6,
+       "y": -1
+      },
+      "eligible": true,
+      "lineman": false
+     },
+     {
+      "id": "Y",
+      "label": "Y",
+      "pos": {
+       "x": 34.16666666666667,
+       "y": -2
+      },
+      "eligible": true,
+      "lineman": false
+     },
+     {
+      "id": "H",
+      "label": "H",
+      "pos": {
+       "x": 37.66666666666667,
+       "y": -2
+      },
+      "eligible": true,
+      "lineman": false
+     },
+     {
+      "id": "Z",
+      "label": "Z",
+      "pos": {
+       "x": 41.16666666666667,
+       "y": -1
+      },
+      "eligible": true,
+      "lineman": false,
+      "presnap": {
+       "x": 41.16666666666667,
+       "y": -1
+      }
+     }
+    ],
+    "routes": {
+     "Z": {
+      "points": [
+       {
+        "x": 0,
+        "y": 11
+       },
+       {
+        "x": -7,
+        "y": 21
+       }
+      ],
+      "dashed": false,
+      "templateId": "post"
+     }
+    },
+    "strokes": [
+     {
+      "id": "smy7tu0wlze9v",
+      "points": [
+       {
+        "x": 12.27340084748031,
+        "y": 20.490616197740295
+       },
+       {
+        "x": 12.27340084748031,
+        "y": 20.490616197740295
+       },
+       {
+        "x": 13.99508328568647,
+        "y": 20.31844795391968
+       },
+       {
+        "x": 15.716765723892628,
+        "y": 20.146279710099062
+       },
+       {
+        "x": 17.438448162098787,
+        "y": 19.974111466278448
+       },
+       {
+        "x": 19.160130600304946,
+        "y": 19.801943222457833
+       }
+      ],
+      "dashed": false,
+      "color": "yellow"
+     }
+    ]
+   },
+   "ui": {
+    "tool": "pen",
+    "dashed": false,
+    "color": "yellow",
+    "showDefense": true,
+    "frontId": "4-3-4",
+    "coverageId": "cover-3",
+    "phase": "pre"
+   }
+  },
+  "version": 1
+ },
+ "db-coach:compare": {
+  "state": {
+   "frontId": "4-3-4",
+   "coverageId": "cover-3",
+   "formationId": "shotgun-2x2",
+   "hash": "M",
+   "dim": "formation",
+   "a": "shotgun-2x2",
+   "b": "shotgun-3x1"
+  },
+  "version": 1
+ }
+}

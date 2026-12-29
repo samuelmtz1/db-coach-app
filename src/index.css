@@ -30,6 +30,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   button,
+  select,
   [role='button'] {
     cursor: pointer;
   }

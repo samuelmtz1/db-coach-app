@@ -4,10 +4,9 @@ import type { Point, ResolvedDefender, ResolvedOffense } from '../../engine/type
 import { FIELD_COLORS, colorFor } from '../../data/theme'
 import { position } from '../../data/positions'
 import { sy } from './Field'
+import { dragThreshold, toField } from './pointer'
 
 const R = 1.05
-/** Píxeles que hay que mover el dedo antes de que un toque cuente como arrastre. */
-const DRAG_THRESHOLD = 6
 
 export function OffensePlayer({ player }: { player: ResolvedOffense }) {
   const r = player.lineman ? 0.85 : 1
@@ -70,17 +69,9 @@ export function Defender({ d, at, selected, dimmed = false, marked = false, onSe
     return () => el.removeEventListener('touchstart', stop)
   }, [onMove])
 
-  const toField = (clientX: number, clientY: number): Point | null => {
-    const svg = ref.current?.ownerSVGElement
-    const ctm = svg?.getScreenCTM()
-    if (!ctm) return null
-    const p = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse())
-    return { x: p.x, y: -p.y }
-  }
-
   const onPointerDown = (e: PointerEvent<SVGGElement>) => {
-    if (!onMove || e.button !== 0) return
-    const p = toField(e.clientX, e.clientY)
+    if (!onMove || e.button !== 0 || !e.isPrimary) return
+    const p = toField(ref.current?.ownerSVGElement, e.clientX, e.clientY)
     if (!p) return
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = { id: e.pointerId, cx: e.clientX, cy: e.clientY, off: { x: at.x - p.x, y: at.y - p.y }, moved: false }
@@ -89,8 +80,8 @@ export function Defender({ d, at, selected, dimmed = false, marked = false, onSe
   const onPointerMove = (e: PointerEvent<SVGGElement>) => {
     const g = drag.current
     if (!g || g.id !== e.pointerId || !onMove) return
-    if (!g.moved && Math.hypot(e.clientX - g.cx, e.clientY - g.cy) < DRAG_THRESHOLD) return
-    const p = toField(e.clientX, e.clientY)
+    if (!g.moved && Math.hypot(e.clientX - g.cx, e.clientY - g.cy) < dragThreshold(e.pointerType)) return
+    const p = toField(ref.current?.ownerSVGElement, e.clientX, e.clientY)
     if (!p) return
     if (!g.moved) {
       g.moved = true

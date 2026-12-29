@@ -46,23 +46,6 @@ export function Field({ children, label }: Props) {
         <clipPath id="field-clip">
           <rect x={0} y={-VIEW_TOP} width={FIELD_WIDTH} height={height} />
         </clipPath>
-        {(['white', 'rush', 'blitz'] as const).map((id) => (
-          <marker
-            key={id}
-            id={`arrow-${id}`}
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="4"
-            markerHeight="4"
-            orient="auto-start-reverse"
-          >
-            <path
-              d="M0 0 L10 5 L0 10 z"
-              fill={id === 'white' ? '#ffffff' : id === 'rush' ? '#c9d1d9' : '#ff8a00'}
-            />
-          </marker>
-        ))}
       </defs>
 
       <rect x={-MARGIN} y={-VIEW_TOP} width={FIELD_WIDTH + MARGIN * 2} height={height} fill={FIELD_COLORS.outOfBounds} />
@@ -110,6 +93,7 @@ export function Field({ children, label }: Props) {
         ))}
       </g>
 
+      <line x1={0} x2={FIELD_WIDTH} y1={0} y2={0} stroke={FIELD_COLORS.casing} strokeWidth={0.42} />
       <line x1={0} x2={FIELD_WIDTH} y1={0} y2={0} stroke={FIELD_COLORS.los} strokeWidth={0.22} />
 
       {children}

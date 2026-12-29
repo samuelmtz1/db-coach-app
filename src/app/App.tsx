@@ -3,6 +3,8 @@ import { ComparePage } from '../features/compare/ComparePage'
 import { CoverageLab } from '../features/coverage-lab/CoverageLab'
 import { VerifyMode } from '../features/verify/VerifyMode'
 import { Whiteboard } from '../features/whiteboard/Whiteboard'
+import { ErrorBoundary } from './ErrorBoundary'
+import { StorageNotice } from './StorageNotice'
 
 type Route = 'coberturas' | 'comparar' | 'whiteboard' | 'verificar'
 
@@ -62,18 +64,29 @@ export function App() {
       </header>
 
       <main className="mx-auto w-full max-w-[110rem] flex-1 px-4 py-4 sm:px-6">
-        {route === 'verificar' ? (
-          <VerifyMode />
-        ) : route === 'comparar' ? (
-          <ComparePage />
-        ) : route === 'whiteboard' ? (
-          <Whiteboard />
-        ) : (
-          <CoverageLab />
-        )}
+        <ErrorBoundary route={route}>
+          {route === 'verificar' ? (
+            <VerifyMode />
+          ) : route === 'comparar' ? (
+            <ComparePage />
+          ) : route === 'whiteboard' ? (
+            <Whiteboard />
+          ) : (
+            <CoverageLab />
+          )}
+        </ErrorBoundary>
       </main>
 
-      <footer className="px-4 py-3 text-center text-xs text-muted sm:px-6">DB Coach v{__APP_VERSION__}</footer>
+      <footer className="flex items-center justify-center gap-3 px-4 py-1 text-xs text-muted sm:px-6">
+        <span>DB Coach v{__APP_VERSION__}</span>
+        <a
+          href={`${import.meta.env.BASE_URL}licencias.txt`}
+          className="inline-flex min-h-11 items-center underline underline-offset-2 transition-colors hover:text-text"
+        >
+          Licencias
+        </a>
+      </footer>
+      <StorageNotice />
     </div>
   )
 }

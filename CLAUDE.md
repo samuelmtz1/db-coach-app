@@ -3,7 +3,7 @@
 Contexto para cualquier sesión nueva de Claude en este repo. Léelo completo antes de tocar código.
 
 ## Qué es
-App web para que Samuel, coach de Defensive Backs de high school, enseñe a corners y safeties a leer, identificar y ajustar coberturas. Elige un **frente** y un **cover**, y la app dibuja la alineación, las zonas y las asignaciones estilo Madden, ajustadas a la formación ofensiva y al hash. Se usa en un iPad conectado a una TV, frente a los jugadores.
+App web para que Samuel, coach de Defensive Backs de high school, enseñe a corners y safeties a leer, identificar y ajustar coberturas. Elige un **frente** y un **cover**, y la app dibuja la alineación, las zonas y las asignaciones, estilo videojuego, ajustadas a la formación ofensiva y al hash. Se usa en un iPad conectado a una TV, frente a los jugadores.
 
 - App: https://samuelmtz1.github.io/db-coach-app/
 - Repo: https://github.com/samuelmtz1/db-coach-app
@@ -11,7 +11,8 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 ## Cómo trabajar con Samuel
 - Habla en **español**. La UI va en español, con la **terminología de football en inglés** (Cover 3, Deep 1/3, Hook/Curl, Mike, Will...).
 - **Claude es el gatekeeper del contenido**: Samuel describe correcciones de football en la conversación y Claude edita `src/data/`. Nunca le pidas que edite archivos TypeScript.
-- Cuando falte información de football, propón la versión estándar y deja que él corrija. Su sistema (documento o PDF) va a `docs/source/` y es la fuente de verdad.
+- Cuando falte información de football, propón la versión estándar y deja que él corrija. Su sistema (documento o PDF) va a `docs/source/`, que vive solo en la Mac (git lo ignora).
+- **El repo es público y lleva solo contenido estándar.** En cada corrección de football pregunta si es estándar o de su equipo; lo propio no se sube. Tampoco nombres ni datos de jugadores.
 - Los cambios se agrupan en lotes semanales o mensuales; una corrección urgente puede salir como parche.
 - Antes de mover algo grande, pregunta. Cada milestone termina con una revisión suya en iPad/TV.
 
@@ -22,6 +23,8 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 - **v1.1.0 publicada** (2026-10-31): 30 combinaciones, 6 formaciones, arrastrar con Reset y tab Verificar. Merge en `main` (`10bcb41`), tag `v1.1.0` puesto el 2026-11-10. Convenciones estándar elegidas sin el PDF: ver `docs/CONTENT-GUIDE.md`, sección "Convenciones de esta versión".
 - **v1.2.0 publicada** (2026-11-10): tab Comparar. Rama `release/1.2.0`, merge en `main` y tag `v1.2.0`. Samuel pidió saltar la revisión de Verificar por ahora e ir a Comparar y Whiteboard.
 - **v1.3.0 publicada** (2026-11-10): tab Whiteboard. Rama `release/1.3.0`, merge en `main` y tag `v1.3.0`.
+- **v1.3.1 construida, sin publicar** (2026-12-28): correcciones. Rama `release/1.3.1`. Falta la prueba de Samuel en iPad/TV.
+- **Plan de 6 versiones (decisión de Samuel, 2026-12-27):** cada una se construye completa, con una pausa para que la pruebe. Cada versión y cada ronda de correcciones vive en su propia rama; ninguna se borra ni se reescribe. No se publica en un día de sesión.
 - **Ramas (decisión de Samuel, 2026-11-10):** cada versión tiene su rama `release/X.Y.Z` y se hace merge a `main` cuando termina de construirse; la siguiente versión sale de `main`.
 - **Pendiente de Samuel:**
   - Revisar Comparar y Whiteboard en iPad/TV.
@@ -34,11 +37,16 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 | v1.0.0 | Setup, deploy, 4-3-4 + Cover 3 vs 2x2 | ✅ |
 | v1.0.1 | CLAUDE.md, convención de ramas `release/` | ✅ |
 | v1.1.0 | 6 frentes × 5 covers, 6 formaciones, arrastrar defensores con override y reset, modo **Verificar** | ✅ |
-| v1.1.x | Correcciones de Samuel desde el modo Verificar | |
 | v1.2.0 | **Comparar**: dos campos lado a lado con los cambios de rol resaltados (`engine/diff.ts`) | ✅ |
 | v1.3.0 | **Whiteboard** | ✅ |
-| v1.4.0 | Biblioteca de jugadas (guardado manual, `localStorage`, `schemaVersion`), exportar PNG con Web Share, PWA offline | |
+| v1.3.1 | Correcciones: Cover 2 y Cover 0, nombres legibles, campo fijo, recordar lo último, rutas en el panel, filtros en Verificar | Por probar |
+| v1.4.0 | Presentar, ocultar respuesta, Quiz, PWA offline, respaldo | |
+| v1.5.0 | Cover 1, variantes de Cover 3, ajustes a Trips y Bunch, ficha del DB | |
+| v1.6.0 | Biblioteca de jugadas, plan de sesión, imagen para compartir | |
+| v1.7.0 | Disfraz y rotación, quién cubre cada ruta, quarters con pattern match | |
 | v2.0.0 | Animación snap → rutas → drops | |
+
+Las correcciones de Samuel desde Verificar salen como `release/X.Y.Z` propias.
 
 **v1.1.0: decisiones cerradas (2026-10-30)**
 - **Fuente:** se cargan las 30 combinaciones con la versión **estándar** de football, sin esperar el PDF. Samuel las revisa en el modo Verificar y sus correcciones salen como parches 1.1.x.
@@ -80,9 +88,9 @@ App web para que Samuel, coach de Defensive Backs de high school, enseñe a corn
 - Lápiz libre, borrador, deshacer/rehacer.
 - Overlay de frente + cover que se recalcula al mover receptores. Toggle para mostrar u ocultar la defensa.
 - Solo formación + concepto de ruta, sin profundidades exactas.
-- Decisiones de la construcción: la pizarra actual **se guarda sola** en el dispositivo (decisión de Samuel); la biblioteca con varias jugadas sigue en v1.4.0. Herramientas: Mover, Ruta a mano, Lápiz, Borrador. "Marcar pre-snap" deja el círculo punteado y la línea punteada del motion sigue al jugador. El estilo sólida/punteada aplica a lo siguiente que dibujes y a la ruta del jugador elegido. Elegir una plantilla borra rutas y motion; cambiar el hash recorre todo con el balón. Un elegible dentro de la caja y detrás de la línea cuenta como back.
+- Decisiones de la construcción: la pizarra actual **se guarda sola** en el dispositivo (decisión de Samuel); la biblioteca con varias jugadas llega en v1.6.0. Herramientas: Mover, Ruta a mano, Lápiz, Borrador. "Marcar pre-snap" deja el círculo punteado y la línea punteada del motion sigue al jugador. El estilo sólida/punteada aplica a lo siguiente que dibujes y a la ruta del jugador elegido. Elegir una plantilla borra rutas y motion; cambiar el hash recorre todo con el balón. Un elegible dentro de la caja y detrás de la línea cuenta como back.
 
-**Fuera de alcance por ahora:** motion animado, shifts, substituciones (Samuel los simula con líneas punteadas), login/nube, tarjetas de reglas por posición, variantes de cover (Sky/Buzz/Cloud, Tampa 2...), pattern match.
+**Fuera de alcance por ahora:** shifts, substituciones (Samuel los simula con líneas punteadas), Tampa 2, login/nube, analítica, datos de jugadores y rediseño para teléfono.
 
 ## Stack y comandos
 Vite 8 + React 19 + TypeScript + Tailwind 4 + Zustand + Vitest. Sin backend. Fuentes autohospedadas con `@fontsource`.
@@ -90,7 +98,7 @@ Vite 8 + React 19 + TypeScript + Tailwind 4 + Zustand + Vitest. Sin backend. Fue
 ```bash
 export PATH="$HOME/.local/node/bin:$PATH"   # Node NO está en el PATH por defecto (ver Entorno)
 npm run dev       # desarrollo
-npm test          # tests del motor (Vitest)
+npm test          # tests del motor y del guardado (Vitest)
 npm run build     # tsc -b + vite build → dist/
 npx eslint .      # lint
 npm run preview   # sirve dist/ en /db-coach-app/
@@ -102,22 +110,24 @@ CLAUDE.md, README.md, CHANGELOG.md
 docs/SOP.md             procedimientos: contenido, desarrollo, release, uso en práctica
 docs/ARCHITECTURE.md    capas y coordenadas
 docs/CONTENT-GUIDE.md   cómo editar frentes/covers/formaciones (atajos de roles.ts)
-docs/source/            documentos/PDFs del coach (fuente de verdad)
-.github/workflows/deploy.yml   push a main → test + build + deploy a GitHub Pages
+docs/source/            documentos/PDFs del coach (solo en la Mac, git los ignora)
+docs/adr/               decisiones de fondo; GLOSSARY.md tiene el vocabulario
+.github/workflows/deploy.yml   main y release/** → lint + test + build; solo main publica en GitHub Pages
 src/
-  app/App.tsx           header, tabs por URL (#coberturas, #comparar, #whiteboard, #verificar), footer
+  app/                  App.tsx (header, tabs por URL, footer), ErrorBoundary.tsx, StorageNotice.tsx (avisos de guardado)
   features/coverage-lab/  CoverageLab.tsx (controles + estados), Diagram.tsx (capas del campo, arrastre)
   features/compare/     ComparePage.tsx (situación, dos campos, lista Qué cambia), compare.ts (dimensiones y opciones)
   features/whiteboard/  Whiteboard.tsx (herramientas, configuración, menú de rutas), BoardCanvas.tsx (campo, arrastre, lápiz, borrador)
-  features/shared/      solve.ts: situación → alignDefense → SolveResult (con aviso si falta la combinación)
+  features/shared/      situation.ts (única definición de situación) y solve.ts: situación → alignDefense → SolveResult (con aviso si falta la combinación)
   features/verify/      VerifyMode.tsx (matriz, diagrama, lista), checklist.ts (+ test): tabla, progreso, resumen
-  components/field/     Field.tsx (campo SVG), Players.tsx, Overlays.tsx (zonas, flechas, man), Legend.tsx
-  components/ui/        OptionGroup.tsx (botones tipo radio, 44px mínimo), SelectField.tsx, SnapToggle.tsx, useSnapShortcut.ts
+  components/field/     Field.tsx (campo SVG), Players.tsx, Overlays.tsx (zonas, flechas, man), DefenseLayer.tsx (la defensa, igual en los 4 tabs), pointer.ts (toques), Legend.tsx
+  components/ui/        OptionGroup.tsx (botones tipo radio, 44px mínimo), SelectField.tsx, SnapToggle.tsx, FieldHeading.tsx (título de alto fijo), useSnapShortcut.ts, useMediaQuery.ts
   engine/               lógica pura, sin React
     types.ts            todos los tipos (AlignRule, Role, Assignment, DefenseSnapshot...)
     geometry.ts         medidas del campo, hashes NFHS, OL_SPACING, técnicas
     strength.ts         placeOffense, detectStrength, findReceiver
     zones.ts            resolveZone: elipses + punto de drop
+    labels.ts           dónde va el nombre de cada zona sin tapar a nadie (+ test)
     diff.ts             diffSnapshots: qué cambia entre dos defensas (+ test)
     board.ts            whiteboard: resolveBoardOffense (quién es back), routeOffsets, borrador (+ test)
     align.ts            alignDefense() / alignAgainst(): el corazón del motor (alineación, separate(), overrides, man con fallback)
@@ -131,10 +141,11 @@ src/
     roles.ts            atajos: zone(), man(target, ...fallback), RUSH, BLITZ, tech(), apex(), onReceiver(), overBall(), onHash()
     positions.ts        etiquetas editables (short dentro del círculo, name en el panel)
     theme.ts            colores de zonas/roles/campo
-  store/labStore.ts     Zustand: frente, cover, formación, hash, fase, seleccionado, overrides
-  store/compareStore.ts Zustand: qué cambia, situación base, A, B, fase, seleccionado
+  storage/              savedState(): lee y guarda en localStorage sin fallar ni perder el original (+ test y ejemplos por versión)
+  store/labStore.ts     Zustand + persist ('db-coach:lab', solo la situación): frente, cover, formación, hash, fase, seleccionado, overrides
+  store/compareStore.ts Zustand + persist ('db-coach:compare'): qué cambia, situación base, A, B, fase, seleccionado
   store/boardStore.ts   Zustand + persist (localStorage 'db-coach:whiteboard', v1): pizarra, historial deshacer/rehacer, herramientas
-  store/verifyStore.ts  Zustand + persist (localStorage 'db-coach:verify', v1): marcas y notas de Verificar
+  store/verifyStore.ts  Zustand + persist (localStorage 'db-coach:verify', v1): marcas y notas de Verificar; los filtros no se guardan
 ```
 
 ## Reglas de arquitectura
@@ -143,11 +154,13 @@ src/
 - Flujo: `data/` → `alignDefense(front, coverageId, assignments, formation, hash)` → `DefenseSnapshot` → SVG.
 - **Coordenadas en yardas:**
   - `x` va de 0 (sideline izquierdo) a 53.3, `y` desde la LOS (positivo hacia la defensa). En SVG, `sy(y) = -y`.
-  - Vista estilo Madden: campo vertical, ofensiva abajo.
+  - Vista estilo videojuego: campo vertical, ofensiva abajo.
 - Las asignaciones usan **lados relativos** `'S'`/`'W'`, nunca izquierda/derecha. Strength = lado con más receptores; si empatan, el field; con balón al centro, la derecha.
 - Receptores: `S1`/`S2`/`S3`/`W1`... de afuera hacia adentro, más `RB`. Si falta un receptor, la alineación cae al apex de su lado.
 - Zonas profundas ancladas al campo (tercios, mitades, cuartos); zonas de abajo ancladas al sideline o al balón. El drop del curl/flat se recorre en el boundary.
 - `OL_SPACING = 2.1` exagera la línea a propósito para que los círculos no se encimen. Las formaciones usan `OL_SPACING` para la OL.
+- **Guardado:** todo pasa por `src/storage/`. No cambies el formato de una llave publicada ni subas su `version`: un formato nuevo usa una llave nueva y deja la anterior intacta. Nunca `localStorage.clear()`. Cada versión agrega su ejemplo en `src/storage/__fixtures__/`.
+- Ninguna acción cambia el alto de lo que está arriba del campo.
 - Si un frente + cover no tiene asignaciones, se lanza `MissingAssignmentError` y la UI muestra un aviso en vez del diagrama.
 - Todo cover nuevo necesita los 11 jugadores del frente; el test recorre las 30 combinaciones contra las 6 formaciones en los 3 hashes y falla si dos defensores quedan encimados.
 
@@ -180,7 +193,7 @@ Los skills `antislop`, `antislop-layoutmobile`, `frontend-design`, `web-interfac
   5. Samuel crea el GitHub Release desde la web, porque no hay `gh`.
 - Commits en español, con la línea de atribución que indique el system reminder.
 - **Verificación antes de entregar:**
-  - Correr `npm test`, `npm run build` y `npx eslint .`.
+  - Correr `npm test`, `npm run build`, `npx eslint .` y `npm audit`.
   - Correr `npm run preview` y revisar con Playwright usando Chrome: iPad horizontal 1180×820 y vertical, teléfono 390×844, escritorio.
   - Comprobar que no haya overflow horizontal ni errores de consola.
   - Hacer click-through de cada control.

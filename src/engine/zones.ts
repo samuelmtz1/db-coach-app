@@ -28,6 +28,10 @@ const NAME: Record<ZoneType, string> = {
 const DEEP_Y = 19
 const DEEP_RY = 7
 const DEEP_DROP_Y = 13
+// En Cover 2 las mitades caen más hondo y por fuera del hash: con el balón en un hash,
+// el que cubre el hole queda justo debajo y se encimaría con el safety.
+const HALF_DROP_Y = 15
+const HALF_DROP_OUTSIDE_HASH = 2
 
 export function zoneLabel(spec: ZoneSpec): string {
   const side = spec.side === 'M' ? '' : spec.side === 'S' ? ' Strong' : ' Weak'
@@ -59,7 +63,7 @@ export function resolveZone(spec: ZoneSpec, strength: Side, ballX: number): Reso
       const half = FIELD_WIDTH / 2
       cx = fromSideline(half / 2)
       ;[cy, rx, ry] = [DEEP_Y, half / 2, DEEP_RY]
-      drop = { x: side ? hashX(side) : cx, y: DEEP_DROP_Y }
+      drop = { x: side ? hashX(side) + s * HALF_DROP_OUTSIDE_HASH : cx, y: HALF_DROP_Y }
       break
     }
     case 'deepQuarter': {
@@ -90,7 +94,7 @@ export function resolveZone(spec: ZoneSpec, strength: Side, ballX: number): Reso
     case 'hole':
       cx = ballX
       ;[cy, rx, ry] = [11, 4, 4]
-      drop = { x: ballX, y: 12 }
+      drop = { x: ballX, y: 11 }
       break
   }
 

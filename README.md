@@ -3,15 +3,19 @@
 > **English summary:** DB Coach teaches cornerbacks and safeties to read and adjust to coverages. Choose a front, a coverage and an offensive formation to see alignments, zones and assignments. I use it to teach my players. I built it with Claude Code: I defined the product and the football rules and reviewed the results. [Open the app](https://samuelmtz1.github.io/db-coach-app/). The interface is in Spanish.
 
 Herramienta para enseñar a corners y safeties a leer, identificar y ajustar coberturas.
-Eliges un frente, un cover y una formación ofensiva, y ves la alineación, las zonas y las asignaciones estilo Madden.
+Eliges un frente, un cover y una formación ofensiva, y ves la alineación, las zonas y las asignaciones, estilo videojuego.
 
 **App:** https://samuelmtz1.github.io/db-coach-app/
 
-## Qué hay hoy (v1.1.0)
+## Qué hay hoy (v1.3.1)
 - Tab **Coberturas**: 6 frentes × 5 covers contra 6 formaciones, con balón en hash izquierdo, centro o hash derecho.
 - Toggle **Pre-snap / Post-snap** (también con la barra espaciadora en teclado).
 - Toca un defensor para ver su responsabilidad. En pre-snap lo puedes arrastrar; **Reset** lo regresa.
-- Tab **Verificar**: revisa las 30 combinaciones defensor por defensor y copia un resumen para pedir correcciones.
+- Tab **Comparar**: dos campos lado a lado con los cambios resaltados.
+- Tab **Whiteboard**: formaciones que se arrastran, 12 rutas, motion, lápiz y la defensa encima.
+- Tab **Verificar**: revisa las combinaciones defensor por defensor y copia un resumen para pedir correcciones.
+
+Sin cuentas, servidor ni analítica: lo que se guarda vive en el dispositivo.
 
 Lo que viene está en [CHANGELOG.md](CHANGELOG.md) y en el plan de versiones de [docs/SOP.md](docs/SOP.md).
 
@@ -19,9 +23,10 @@ Lo que viene está en [CHANGELOG.md](CHANGELOG.md) y en el plan de versiones de 
 Requiere Node 22.
 
 ```bash
-npm install
+npm ci --ignore-scripts
 npm run dev      # servidor de desarrollo
-npm test         # tests del motor
+npm test         # tests del motor y del guardado
+npm run lint     # revisión de código
 npm run build    # build de producción en dist/
 ```
 
@@ -30,3 +35,7 @@ npm run build    # build de producción en dist/
 - [docs/SOP.md](docs/SOP.md): procedimientos de contenido, desarrollo, release y uso en práctica.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): cómo está organizado el código.
 - [docs/CONTENT-GUIDE.md](docs/CONTENT-GUIDE.md): cómo agregar o corregir frentes, covers y formaciones.
+- [GLOSSARY.md](GLOSSARY.md) y [docs/adr/](docs/adr/): vocabulario y decisiones de fondo.
+
+## Licencia
+Este repositorio no lleva licencia de código abierto: el código se puede leer, pero no hay permiso para reutilizarlo. Las licencias de las dependencias y de la tipografía Barlow se publican con la app, en `licencias.txt` (enlace en el pie de página).

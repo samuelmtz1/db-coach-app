@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react'
+import { LABEL_SIZE, type PlacedLabel } from '../../engine/labels'
 import type { Point, ResolvedZone } from '../../engine/types'
-import { ROLE_COLORS, ZONE_COLORS } from '../../data/theme'
+import { FIELD_COLORS, ROLE_COLORS, ZONE_COLORS } from '../../data/theme'
 import { sy } from './Field'
 
 export function ZoneShape({ zone, highlighted }: { zone: ResolvedZone; highlighted: boolean }) {
@@ -21,65 +23,104 @@ export function ZoneShape({ zone, highlighted }: { zone: ResolvedZone; highlight
   )
 }
 
-export function ZoneLabel({ zone }: { zone: ResolvedZone }) {
+export function ZoneLabel({ label }: { label: PlacedLabel }) {
   return (
     <text
-      className="fade-in"
-      x={zone.center.x}
-      y={sy(zone.center.y + zone.ry - 1.1)}
-      fontSize={0.95}
+      className="zone-label fade-in"
+      x={label.at.x}
+      y={sy(label.at.y)}
+      fontSize={LABEL_SIZE}
       fontWeight={700}
       fill="#ffffff"
-      stroke="#0d1117"
+      stroke={FIELD_COLORS.casing}
       strokeWidth={0.25}
       paintOrder="stroke"
       textAnchor="middle"
       dominantBaseline="central"
       aria-hidden="true"
     >
-      {zone.label}
+      {label.text}
     </text>
   )
 }
 
-type ArrowKind = 'drop' | 'rush' | 'blitz'
+export type LineKind = 'drop' | 'rush' | 'blitz' | 'man'
 
-export function Arrow({ from, to, kind }: { from: Point; to: Point; kind: ArrowKind }) {
-  const stroke = kind === 'drop' ? '#ffffff' : ROLE_COLORS[kind]
-  const marker = kind === 'drop' ? 'white' : kind
-  // Se recorta el final para que la flecha no quede debajo del círculo del jugador.
-  const len = Math.hypot(to.x - from.x, to.y - from.y)
-  if (len < 1.5) return null
-  const cut = kind === 'drop' ? 1.4 : 0
-  const end = { x: to.x - ((to.x - from.x) / len) * cut, y: to.y - ((to.y - from.y) / len) * cut }
+/**
+ * Cada tipo de línea se reconoce por su trazo, no solo por su color.
+ * `cased`: borde oscuro para lo que se pierde sobre el pasto (man, blitz) o sobre la línea ofensiva (rush).
+ */
+const LINES: Record<LineKind, { color: string; width: number; dash?: string; opacity?: number; cased?: boolean }> = {
+  drop: { color: '#ffffff', width: 0.18, dash: '0.5 0.3', opacity: 0.9 },
+  rush: { color: ROLE_COLORS.rush, width: 0.18, cased: true },
+  blitz: { color: ROLE_COLORS.blitz, width: 0.3, dash: '1.2 0.35', cased: true },
+  man: { color: ROLE_COLORS.man, width: 0.22, cased: true },
+}
+
+/** Lo que el borde oscuro sobresale de la línea, sumando los dos lados. */
+export const CASING = 0.2
+/** Radio del punto que marca al receptor en man. */
+const DOT_R = 0.38
+
+const along = (from: Point, to: Point, dist: number): Point => {
+  const len = Math.hypot(to.x - from.x, to.y - from.y) || 1
+  return { x: from.x + ((to.x - from.x) / len) * dist, y: from.y + ((to.y - from.y) / len) * dist }
+}
+
+/** Línea de `from` a `to`. Drop, rush y blitz terminan en flecha; man, en un punto. */
+export function RoleLine({ kind, from, to }: { kind: LineKind; from: Point; to: Point }) {
+  const { color, width, dash, opacity, cased } = LINES[kind]
+  const line = (p: { stroke: string; strokeWidth: number; strokeDasharray?: string }, end: Point) => (
+    <line x1={from.x} y1={sy(from.y)} x2={end.x} y2={sy(end.y)} {...p} />
+  )
+
+  let end = to
+  let tip: ReactNode
+  if (kind === 'man') {
+    tip = (
+      <circle
+        cx={to.x}
+        cy={sy(to.y)}
+        r={DOT_R}
+        fill={color}
+        stroke={FIELD_COLORS.casing}
+        strokeWidth={CASING / 2}
+      />
+    )
+  } else {
+    const size = 0.45 + width * 1.5
+    const len = Math.hypot(to.x - from.x, to.y - from.y)
+    end = along(from, to, Math.max(0, len - size))
+    const [ux, uy] = [(to.x - end.x) / size, (to.y - end.y) / size]
+    const corner = (s: number) => `${end.x - uy * s},${sy(end.y + ux * s)}`
+    tip = (
+      <polygon
+        points={`${corner(size / 2)} ${to.x},${sy(to.y)} ${corner(-size / 2)}`}
+        fill={color}
+        stroke={cased ? FIELD_COLORS.casing : undefined}
+        strokeWidth={cased ? CASING : undefined}
+        paintOrder="stroke"
+      />
+    )
+  }
+
   return (
-    <line
-      className="fade-in"
-      x1={from.x}
-      y1={sy(from.y)}
-      x2={end.x}
-      y2={sy(end.y)}
-      stroke={stroke}
-      strokeOpacity={0.9}
-      strokeWidth={0.18}
-      strokeDasharray={kind === 'drop' ? '0.5 0.3' : undefined}
-      markerEnd={`url(#arrow-${marker})`}
-      aria-hidden="true"
-    />
+    <g className="fade-in" opacity={opacity} aria-hidden="true">
+      {cased && line({ stroke: FIELD_COLORS.casing, strokeWidth: width + CASING }, end)}
+      {line({ stroke: color, strokeWidth: width, strokeDasharray: dash }, end)}
+      {tip}
+    </g>
   )
 }
 
+/** Recorrido al drop. Se corta antes del círculo; si el defensor casi no se mueve, no se dibuja. */
+export function DropLine({ from, to }: { from: Point; to: Point }) {
+  const len = Math.hypot(to.x - from.x, to.y - from.y)
+  return len < 1.8 ? null : <RoleLine kind="drop" from={from} to={along(from, to, len - 1.25)} />
+}
+
+/** Del defensor al borde de su receptor, para no tapar la letra del receptor. */
 export function ManLine({ from, to }: { from: Point; to: Point }) {
-  return (
-    <line
-      className="fade-in"
-      x1={from.x}
-      y1={sy(from.y)}
-      x2={to.x}
-      y2={sy(to.y)}
-      stroke={ROLE_COLORS.man}
-      strokeWidth={0.2}
-      aria-hidden="true"
-    />
-  )
+  const len = Math.hypot(to.x - from.x, to.y - from.y)
+  return <RoleLine kind="man" from={from} to={along(from, to, Math.max(0, len - 1))} />
 }

@@ -1,6 +1,8 @@
 import { create } from 'zustand'
-import { createJSONStorage, persist } from 'zustand/middleware'
+import { persist } from 'zustand/middleware'
 import type { Hash } from '../engine/types'
+import { INITIAL_SITUATION, isHash, sanitizeSituation } from '../features/shared/situation'
+import { KEYS, isRecord, savedState, type Cleaned } from '../storage'
 
 export type Mark = 'ok' | 'fix'
 
@@ -26,14 +28,25 @@ export interface ComboNote {
 /** "4-3-4|cover-3" */
 export const comboKey = (frontId: string, coverageId: string) => `${frontId}|${coverageId}`
 
+/** Qué renglones se ven en Verificar. */
+export interface VerifyFilters {
+  /** Solo LB y DB, sin la línea. */
+  lbDb: boolean
+  /** Solo el frente base. */
+  baseFront: boolean
+}
+
 interface VerifyState {
   frontId: string
   coverageId: string
   view: ViewRef
+  /** No se guardan: al abrir la app siempre empiezan encendidos. */
+  filters: VerifyFilters
   rows: Record<string, Record<string, RowCheck>>
   notes: Record<string, ComboNote>
   selectCombo: (frontId: string, coverageId: string) => void
   setView: (view: Partial<ViewRef>) => void
+  setFilters: (filters: Partial<VerifyFilters>) => void
   /** Marca una fila. Tocar otra vez la misma marca la quita. */
   mark: (key: string, defenderId: string, status: Mark, snapshot: string) => void
   setRowNote: (key: string, defenderId: string, note: string) => void
@@ -41,18 +54,51 @@ interface VerifyState {
   clearAll: () => void
 }
 
-const DEFAULT_VIEW: ViewRef = { formationId: 'shotgun-2x2', hash: 'M' }
+const DEFAULT_VIEW: ViewRef = { formationId: INITIAL_SITUATION.formationId, hash: INITIAL_SITUATION.hash }
+
+type SavedVerify = Pick<VerifyState, 'frontId' | 'coverageId' | 'rows' | 'notes'>
+
+const isView = (x: unknown): x is ViewRef => isRecord(x) && typeof x.formationId === 'string' && isHash(x.hash)
+
+const isRowCheck = (x: unknown): x is RowCheck =>
+  isRecord(x) && (x.status === 'ok' || x.status === 'fix') && typeof x.note === 'string' && typeof x.snapshot === 'string' && isView(x.view)
+
+const isComboNote = (x: unknown): x is ComboNote => isRecord(x) && typeof x.text === 'string' && isView(x.view)
+
+/**
+ * Descarta solo las marcas y notas ilegibles. Las de combinaciones que esta versión no conoce se conservan:
+ * no se ven, pero siguen ahí para la versión que las guardó.
+ */
+function cleanVerify(saved: unknown): Cleaned<SavedVerify> {
+  if (!isRecord(saved) || !isRecord(saved.rows) || !isRecord(saved.notes)) return { state: null, intact: false }
+  let intact = true
+  const keep = <T>(source: Record<string, unknown>, valid: (x: unknown) => x is T): Record<string, T> => {
+    const good: Record<string, T> = {}
+    for (const [id, value] of Object.entries(source)) {
+      if (valid(value)) good[id] = value
+      else intact = false
+    }
+    return good
+  }
+  const rows: SavedVerify['rows'] = {}
+  for (const [combo, checks] of Object.entries(keep(saved.rows, isRecord))) rows[combo] = keep(checks, isRowCheck)
+  const notes = keep(saved.notes, isComboNote)
+  const { frontId, coverageId } = sanitizeSituation(saved)
+  return { state: { frontId, coverageId, rows, notes }, intact }
+}
 
 export const useVerifyStore = create<VerifyState>()(
   persist(
     (set) => ({
-      frontId: '4-3-4',
-      coverageId: 'cover-3',
+      frontId: INITIAL_SITUATION.frontId,
+      coverageId: INITIAL_SITUATION.coverageId,
       view: DEFAULT_VIEW,
+      filters: { lbDb: true, baseFront: true },
       rows: {},
       notes: {},
       selectCombo: (frontId, coverageId) => set({ frontId, coverageId }),
       setView: (view) => set((s) => ({ view: { ...s.view, ...view } })),
+      setFilters: (filters) => set((s) => ({ filters: { ...s.filters, ...filters } })),
       mark: (key, defenderId, status, snapshot) =>
         set((s) => {
           const combo = { ...s.rows[key] }
@@ -71,11 +117,10 @@ export const useVerifyStore = create<VerifyState>()(
       clearAll: () => set({ rows: {}, notes: {} }),
     }),
     {
-      // Se guarda en este dispositivo. Si el navegador bloquea localStorage, funciona igual sin guardar.
-      name: 'db-coach:verify',
+      name: KEYS.verify,
       version: 1,
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ frontId: s.frontId, coverageId: s.coverageId, rows: s.rows, notes: s.notes }),
+      storage: savedState(cleanVerify, 'Verificar'),
+      partialize: (s): SavedVerify => ({ frontId: s.frontId, coverageId: s.coverageId, rows: s.rows, notes: s.notes }),
     },
   ),
 )

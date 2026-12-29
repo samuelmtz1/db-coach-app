@@ -11,7 +11,7 @@ import { useLabStore } from '../../store/labStore'
 import { comboKey, useVerifyStore } from '../../store/verifyStore'
 import { HASH_OPTIONS } from '../coverage-lab/CoverageLab'
 import { Diagram } from '../coverage-lab/Diagram'
-import { buildChecklist, buildSummary, comboProgress, rowState, type ChecklistRow, type Combo, type Progress } from './checklist'
+import { BASE_FRONT, buildChecklist, buildSummary, comboProgress, filterChecklist, rowState, type ChecklistRow, type Combo, type Progress } from './checklist'
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
@@ -20,8 +20,9 @@ const COMBOS = buildChecklist()
 
 export function VerifyMode() {
   const v = useVerifyStore()
-  const combos = COMBOS
-  const combo = combos.find((c) => c.key === comboKey(v.frontId, v.coverageId)) ?? combos[0]
+  const combos = filterChecklist(COMBOS, v.filters)
+  const combo = 
+    combos.find((c) => c.key === comboKey(v.filters.baseFront ? BASE_FRONT.id : v.frontId, v.coverageId)) ?? combos[0]
   const checks = v.rows[combo.key]
   const progress = comboProgress(combo, checks)
 
@@ -32,11 +33,15 @@ export function VerifyMode() {
   const formation = FORMATIONS.find((f) => f.id === v.view.formationId) ?? FORMATIONS[0]
   const snap = diagramFor(combo, formation, v.view.hash)
 
-  const summary = buildSummary(combos, v.rows, v.notes, __APP_VERSION__)
+  // El resumen incluye todas las marcas, también las que el filtro oculta.
+  const summary = buildSummary(COMBOS, v.rows, v.notes, __APP_VERSION__)
   const reviewed = combos.filter((c) => {
     const p = comboProgress(c, v.rows[c.key])
     return p.total > 0 && p.pending === 0
   }).length
+
+  const rowCount = (list: Combo[]) => list.reduce((n, c) => n + c.rows.length, 0)
+  const filtered = v.filters.lbDb || v.filters.baseFront
 
   const copySummary = async () => {
     try {
@@ -81,8 +86,21 @@ export function VerifyMode() {
               <span className="font-semibold text-text">{reviewed}</span> de {combos.length} revisadas
             </p>
           </div>
+          <div role="group" aria-label="Filtros" className="mb-2 grid grid-cols-2 gap-1.5">
+            <FilterButton active={v.filters.lbDb} onClick={() => v.setFilters({ lbDb: !v.filters.lbDb })}>
+              Solo LB y DB
+            </FilterButton>
+            <FilterButton active={v.filters.baseFront} onClick={() => v.setFilters({ baseFront: !v.filters.baseFront })}>
+              {`Solo ${BASE_FRONT.name}`}
+            </FilterButton>
+          </div>
+          <p className="mb-3 text-sm text-muted" aria-live="polite">
+            {filtered
+              ? `Con filtro: ves ${rowCount(combos)} de ${rowCount(COMBOS)} renglones. El resumen incluye todas tus marcas.`
+              : `Sin filtro: ves los ${rowCount(COMBOS)} renglones.`}
+          </p>
           <Matrix combos={combos} current={combo.key} />
-          <p className="mt-2 text-xs text-muted">✔ todo OK · ✘ con correcciones · 4/11 en progreso</p>
+          <p className="mt-2 text-xs text-muted">✔ todo OK · ✘ con correcciones · 4/{combo.rows.length} en progreso</p>
 
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -194,7 +212,7 @@ export function VerifyMode() {
               disabled={pendingRows.length === 0}
               className="min-h-11 rounded-md border border-line bg-panel px-4 font-display text-base font-semibold transition-colors hover:border-muted active:bg-line disabled:border-transparent disabled:bg-transparent disabled:text-muted/70"
             >
-              Marcar pendientes OK
+              Marcar pendientes OK ({pendingRows.length})
             </button>
             <a
               href="#coberturas"
@@ -234,6 +252,7 @@ export function VerifyMode() {
             placeholder="Algo que no cabe en un solo jugador: la rotación, el número de rushers…"
             className="w-full resize-y rounded-md border border-line bg-panel-2 p-2 text-base font-normal text-text placeholder:text-muted/80"
           />
+          <NoNamesHint />
         </label>
       </section>
     </div>
@@ -273,7 +292,7 @@ function Matrix({ combos, current }: { combos: Combo[]; current: string }) {
         </tr>
       </thead>
       <tbody>
-        {FRONTS.map((f) => (
+        {FRONTS.filter((f) => combos.some((c) => c.front.id === f.id)).map((f) => (
           <tr key={f.id}>
             <th scope="row" className="pr-1 text-left font-display text-base font-bold">
               {f.name}
@@ -388,9 +407,31 @@ function Row({ row, comboKey: key, selected, onSelect }: RowProps) {
             placeholder="Ej.: a 8 yd, no a 7. Por fuera del #2."
             className="w-full resize-y rounded-md border border-line bg-panel-2 p-2 text-base font-normal text-text placeholder:text-muted/80"
           />
+          <NoNamesHint />
         </label>
       )}
     </li>
+  )
+}
+
+/** Las notas son de football. Los jugadores son menores: sus nombres no se guardan aquí. */
+function NoNamesHint() {
+  return <span className="text-xs font-normal">No escribas nombres de jugadores.</span>
+}
+
+function FilterButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={[
+        'min-h-11 rounded-md border px-3 font-display text-base font-semibold transition-colors',
+        active ? 'border-accent bg-accent text-ink' : 'border-line bg-panel-2 text-text hover:border-muted active:bg-line',
+      ].join(' ')}
+    >
+      {children}
+    </button>
   )
 }
 

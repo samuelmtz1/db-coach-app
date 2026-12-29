@@ -12,10 +12,10 @@ export const a353: Record<string, Record<string, Assignment>> = {
     SAM: { role: BLITZ },
     WILL: { role: BLITZ },
     SPUR: { role: man('S2'), align: onReceiver('S2', -1, 5) },
-    JACK: { role: man('W2', 'FB'), align: onReceiver('W2', -1, 5) },
+    JACK: { role: man('W2', 'FB', 'S4'), align: onReceiver('W2', -1, 5) },
     MIKE: { role: man('RB') },
     CB_S: { role: man('S1'), align: onReceiver('S1', -1, 5) },
-    CB_W: { role: man('W1'), align: onReceiver('W1', -1, 5) },
+    CB_W: { role: man('W1', 'S5'), align: onReceiver('W1', -1, 5) },
     FS: { role: man('S3'), align: onReceiver('S3', -1, 6) },
   },
   'cover-2': {

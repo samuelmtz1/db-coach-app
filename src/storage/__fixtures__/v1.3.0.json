@@ -1,0 +1,404 @@
+{
+ "db-coach:whiteboard": {
+  "state": {
+   "doc": {
+    "schemaVersion": 1,
+    "formationId": "trips",
+    "hash": "L",
+    "players": [
+     {
+      "id": "LT",
+      "label": "",
+      "pos": {
+       "x": 13.57777777777778,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "LG",
+      "label": "",
+      "pos": {
+       "x": 15.677777777777777,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "C",
+      "label": "",
+      "pos": {
+       "x": 17.77777777777778,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "RG",
+      "label": "",
+      "pos": {
+       "x": 19.87777777777778,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "RT",
+      "label": "",
+      "pos": {
+       "x": 21.977777777777778,
+       "y": -0.9
+      },
+      "eligible": false,
+      "lineman": true
+     },
+     {
+      "id": "QB",
+      "label": "QB",
+      "pos": {
+       "x": 17.77777777777778,
+       "y": -5
+      },
+      "eligible": false,
+      "lineman": false
+     },
+     {
+      "id": "RB",
+      "label": "RB",
+      "pos": {
+       "x": 15.477777777777778,
+       "y": -5
+      },
+      "eligible": true,
+      "lineman": false
+     },
+     {
+      "id": "X",
+      "label": "X",
+      "pos": {
+       "x": 1,
+       "y": -1
+      },
+      "eligible": true,
+      "lineman": false
+     },
+     {
+      "id": "Y",
+      "label": "Y",
+      "pos": {
+       "x": 25.277777777777782,
+       "y": -2
+      },
+      "eligible": true,
+      "lineman": false
+     },
+     {
+      "id": "H",
+      "label": "H",
+      "pos": {
+       "x": 22.777777777777782,
+       "y": -2
+      },
+      "eligible": true,
+      "lineman": false,
+      "presnap": {
+       "x": 28.777777777777782,
+       "y": -2
+      }
+     },
+     {
+      "id": "Z",
+      "label": "Z",
+      "pos": {
+       "x": 32.277777777777786,
+       "y": -1
+      },
+      "eligible": true,
+      "lineman": false
+     }
+    ],
+    "routes": {
+     "Z": {
+      "points": [
+       {
+        "x": 0,
+        "y": 13
+       }
+      ],
+      "dashed": false,
+      "templateId": "go"
+     },
+     "H": {
+      "points": [
+       {
+        "x": 1,
+        "y": 4
+       },
+       {
+        "x": 5,
+        "y": 9
+       }
+      ],
+      "dashed": true,
+      "templateId": null
+     }
+    },
+    "strokes": [
+     {
+      "id": "sejemplo1",
+      "points": [
+       {
+        "x": 10,
+        "y": 5
+       },
+       {
+        "x": 12,
+        "y": 7
+       },
+       {
+        "x": 15,
+        "y": 8
+       }
+      ],
+      "dashed": false,
+      "color": "yellow"
+     }
+    ]
+   },
+   "ui": {
+    "tool": "pen",
+    "dashed": true,
+    "color": "red",
+    "showDefense": true,
+    "frontId": "3-3-5",
+    "coverageId": "cover-6",
+    "phase": "post"
+   }
+  },
+  "version": 1
+ },
+ "db-coach:verify": {
+  "state": {
+   "frontId": "4-3-4",
+   "coverageId": "cover-2",
+   "rows": {
+    "4-3-4|cover-2": {
+     "DE_S": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Rush | 5-tech strong | 1 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "DT": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Rush | 3-tech strong | 1 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "NT": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Rush | 1-tech weak | 1 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "DE_W": {
+      "status": "fix",
+      "note": "Ejemplo: a 7 yd, no a 5.",
+      "snapshot": "Rush | 5-tech weak | 1 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "SAM": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Hook/Curl Strong | 4-tech strong | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "MIKE": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Hole | 0-tech | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "WILL": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Hook/Curl Weak | 4-tech weak | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "CB_S": {
+      "status": "fix",
+      "note": "",
+      "snapshot": "Flat Strong | Sobre el #1 strong, 1 yd por fuera | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "CB_W": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Flat Weak | Sobre el #1 weak, 1 yd por fuera | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "SS": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Deep 1/2 Strong | Sobre el hash strong | 12 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "FS": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Deep 1/2 Weak | Sobre el hash weak | 12 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     }
+    },
+    "4-3-4|cover-0": {
+     "DE_S": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Rush | 5-tech strong | 1 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "DT": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Rush | 3-tech strong | 1 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "NT": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Rush | 1-tech weak | 1 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "DE_W": {
+      "status": "fix",
+      "note": "",
+      "snapshot": "Rush | 5-tech weak | 1 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "SAM": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Blitz | 4-tech strong | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "MIKE": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Man RB | 0-tech | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "WILL": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Man #2 Weak | Sobre el #2 weak, 1 yd por dentro | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "CB_S": {
+      "status": "fix",
+      "note": "",
+      "snapshot": "Man #1 Strong | Sobre el #1 strong, 1 yd por dentro | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "CB_W": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Man #1 Weak | Sobre el #1 weak, 1 yd por dentro | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "SS": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Man #2 Strong | Sobre el #2 strong, 1 yd por dentro | 5 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     },
+     "FS": {
+      "status": "ok",
+      "note": "",
+      "snapshot": "Blitz (no hay #3 strong) | Apex strong (no hay #3 strong) | 6 yd",
+      "view": {
+       "formationId": "bunch",
+       "hash": "R"
+      }
+     }
+    }
+   },
+   "notes": {
+    "4-3-4|cover-2": {
+     "text": "Ejemplo de nota general.",
+     "view": {
+      "formationId": "bunch",
+      "hash": "R"
+     }
+    }
+   }
+  },
+  "version": 1
+ }
+}
